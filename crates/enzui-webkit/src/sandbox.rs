@@ -1275,6 +1275,8 @@ pub fn enforcement_decision_with_outer(
                 reason,
                 UnattestedReason::SharesHostNamespaces { .. }
                     | UnattestedReason::NoBubblewrapAncestor { .. }
+                    // a kernel without PID/user namespaces has no /proc/<pid>/ns/{pid,user}
+                    | UnattestedReason::NamespacesUnreadable { .. }
             );
             if outer == OuterSandbox::AcceptedByHost
                 && container.is_some()

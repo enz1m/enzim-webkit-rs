@@ -13,6 +13,7 @@ struct Configuration {
     directory: Option<PathBuf>,
     application_id: Option<String>,
     flatpak: bool,
+    host_container: bool,
     initialized: Option<Result<(), String>>,
 }
 
@@ -102,8 +103,36 @@ pub fn configure_flatpak_application(
     Ok(())
 }
 
+/// The host states that an outer container confines this whole process and that WebKit's
+/// bubblewrap sandbox cannot run in it, e.g. a chroot on an Android kernel, which has no user
+/// or PID namespaces. The container must be the one WebKit itself recognizes
+/// (`/run/.containerenv`), so WebKit's bwrap probe fails and it runs its processes unsandboxed.
+/// Environment variables that weaken the sandbox are still refused.
+///
+/// # Errors
+///
+/// The container marker is absent, this is Flatpak, or WPE is already initialized.
+pub fn accept_host_container() -> Result<(), String> {
+    if crate::sandbox::detect_container_now()
+        != Some(crate::sandbox::ContainerKind::UnverifiedContainer)
+    {
+        return Err("no host container marker (/run/.containerenv)".into());
+    }
+    let mut state = configuration()
+        .lock()
+        .map_err(|_| "host container configuration lock poisoned".to_owned())?;
+    if state.initialized.is_some() {
+        return Err("host container policy is frozen after WPE initialization".into());
+    }
+    state.host_container = true;
+    Ok(())
+}
+
 pub(crate) fn sandbox_policy() -> crate::sandbox::OuterSandbox {
-    if configuration().lock().is_ok_and(|state| state.flatpak) {
+    if configuration()
+        .lock()
+        .is_ok_and(|state| state.flatpak || state.host_container)
+    {
         crate::sandbox::OuterSandbox::AcceptedByHost
     } else {
         crate::sandbox::OuterSandbox::Rejected
