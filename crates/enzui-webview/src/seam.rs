@@ -54,6 +54,7 @@ pub struct WebViewSeam<'a, Message, Theme = iced::Theme, Renderer = iced::Render
     cursor: Option<mouse::Interaction>,
     on_input_method: Option<Box<dyn Fn(enzui_webkit::web::ToolkitImeEvent) -> Message + 'a>>,
     on_input: Option<Box<dyn Fn(InputEvent) -> Message + 'a>>,
+    on_long_press: Option<Box<dyn Fn(iced::Point, ViewPoint) -> Message + 'a>>,
     on_viewport_resize: Option<Box<dyn Fn(ViewId, enzui_webkit::ViewportSize) -> Message + 'a>>,
     input_visible: bool,
     resize_visible: bool,
@@ -100,6 +101,11 @@ struct WebViewState {
     /// correct (worst case: a drag continuation on the excess finger is
     /// dropped, never a phantom touch).
     touch_grab: TouchGrab,
+    /// A finger held still on the page: (sequence, where, since). Held long enough it is the
+    /// touch screen's right click, reported through `on_long_press`.
+    long_press: Option<(u32, iced::Point, std::time::Instant)>,
+    /// The sequence whose lift the long press already answered (its touch was cancelled).
+    long_press_lift: Option<u32>,
     /// The latch iced updates via `ModifiersChanged`. Every routed event
     /// carries this value - iced does not attach modifiers to pointer or
     /// wheel events on its own.
@@ -122,6 +128,8 @@ impl WebViewState {
             hovering: false,
             pointer_grab: PointerGrab::default(),
             touch_grab: TouchGrab::default(),
+            long_press: None,
+            long_press_lift: None,
             modifiers: Modifiers::NONE,
             last_viewport_size: None,
         }
@@ -276,6 +284,10 @@ struct TouchGrab {
 }
 
 impl TouchGrab {
+    fn is_empty(&self) -> bool {
+        self.slots.iter().all(Option::is_none)
+    }
+
     fn contains(&self, seq: u32) -> bool {
         self.slots.iter().any(|s| s == &Some(seq))
     }
@@ -352,6 +364,7 @@ impl<'a, Message, Theme, Renderer> WebViewSeam<'a, Message, Theme, Renderer> {
             cursor: None,
             on_input_method: None,
             on_input: None,
+            on_long_press: None,
             on_viewport_resize: None,
             input_visible: false,
             resize_visible: false,
@@ -387,6 +400,14 @@ impl<'a, Message, Theme, Renderer> WebViewSeam<'a, Message, Theme, Renderer> {
         f: impl Fn(enzui_webkit::web::ToolkitImeEvent) -> Message + 'a,
     ) -> Self {
         self.on_input_method = Some(Box::new(f));
+        self
+    }
+
+    /// A finger held still on the page (touch): the window point and the same point in the
+    /// view's coordinates, for the app to show what it would on a right click there. The
+    /// finger's touch is cancelled, so its lift is no tap.
+    pub fn on_long_press(mut self, f: impl Fn(iced::Point, ViewPoint) -> Message + 'a) -> Self {
+        self.on_long_press = Some(Box::new(f));
         self
     }
 
@@ -878,6 +899,79 @@ where
         }
         if state.focused != was_focused {
             shell.request_redraw();
+        }
+
+        // Long press (touch): the secondary click a finger has no button for.
+        {
+            const LONG_PRESS: std::time::Duration = std::time::Duration::from_millis(500);
+            const SLOP: f32 = 10.0;
+            let mut fire = None;
+            match event {
+                Event::Touch(touch::Event::FingerPressed { id, position }) => {
+                    let first = state.long_press.is_none() && state.touch_grab.is_empty();
+                    state.long_press = (first
+                        && interactive
+                        && self.on_long_press.is_some()
+                        && visible.is_some_and(|clip| clip.contains(*position)))
+                    .then(|| {
+                        let now = std::time::Instant::now();
+                        shell.request_redraw_at(now + LONG_PRESS);
+                        (u32::try_from(id.0).unwrap_or(u32::MAX), *position, now)
+                    });
+                }
+                Event::Touch(touch::Event::FingerMoved { id, position }) => {
+                    if state.long_press.is_some_and(|(seq, at, _)| {
+                        u64::from(seq) != id.0 || at.distance(*position) > SLOP
+                    }) {
+                        state.long_press = None;
+                    }
+                }
+                Event::Touch(
+                    touch::Event::FingerLifted { .. } | touch::Event::FingerLost { .. },
+                ) => state.long_press = None,
+                Event::Window(iced::window::Event::RedrawRequested(now)) => {
+                    if let Some((seq, at, since)) = state.long_press {
+                        if *now >= since + LONG_PRESS {
+                            state.long_press = None;
+                            fire = Some((seq, at));
+                        } else {
+                            shell.request_redraw_at(since + LONG_PRESS);
+                        }
+                    }
+                }
+                _ => {}
+            }
+            if let Some((seq, at)) = fire
+                && let Some(on_long_press) = &self.on_long_press
+                && let Some(mapping) = ViewportMapping::new(
+                    bounds.x,
+                    bounds.y,
+                    bounds.width,
+                    bounds.height,
+                    self.scale_factor,
+                )
+            {
+                if state.touch_grab.remove(seq)
+                    && let Some(handler) = &self.on_input
+                {
+                    shell.publish(handler(touch_cancel(self.view, seq, state.modifiers)));
+                }
+                state.long_press_lift = Some(seq);
+                shell.publish(on_long_press(at, mapping.to_view(at.x, at.y)));
+                shell.request_redraw();
+            }
+            // the long press answered this finger: its lift is no tap
+            if let Event::Touch(
+                touch::Event::FingerLifted { id, .. } | touch::Event::FingerLost { id, .. },
+            ) = event
+                && state
+                    .long_press_lift
+                    .is_some_and(|seq| u64::from(seq) == id.0)
+            {
+                state.long_press_lift = None;
+                shell.capture_event();
+                return;
+            }
         }
 
         // What this widget may publish this pass. Computed once, because

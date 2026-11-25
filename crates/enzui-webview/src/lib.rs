@@ -213,6 +213,7 @@ pub struct EnzWebView<'a, Message = ()> {
     /// Maps real iced pointer/touch/wheel/keyboard events into the host's
     /// message. Geometry translation and focus gating happen in `WebViewSeam`.
     on_input: Option<Box<dyn Fn(InputEvent) -> Message + 'a>>,
+    on_long_press: Option<Box<dyn Fn(iced::Point, enzui_webkit::input::ViewPoint) -> Message + 'a>>,
     /// Publishes the widget's checked integer logical size when it changes.
     /// The host forwards this generation-keyed request to its web session.
     on_viewport_resize: Option<Box<dyn Fn(ViewId, enzui_webkit::ViewportSize) -> Message + 'a>>,
@@ -288,6 +289,7 @@ pub fn enz_web_view<Message>(
         page_cursor: None,
         on_input_method: None,
         on_input: None,
+        on_long_press: None,
         on_viewport_resize: None,
         presented: None,
         frame_pixel_scale: 1.0,
@@ -321,6 +323,7 @@ pub fn enz_web_view_owned<Message>(
         page_cursor: None,
         on_input_method: None,
         on_input: None,
+        on_long_press: None,
         on_viewport_resize: None,
         presented: None,
         frame_pixel_scale: 1.0,
@@ -524,6 +527,17 @@ impl<'a, Message> EnzWebView<'a, Message> {
     #[must_use]
     pub fn on_input(mut self, f: impl Fn(InputEvent) -> Message + 'a) -> Self {
         self.on_input = Some(Box::new(f));
+        self
+    }
+
+    /// A finger held still on the page (touch): the window point and the view point, for the
+    /// app to offer what a right click there would. See `WebViewSeam::on_long_press`.
+    #[must_use]
+    pub fn on_long_press(
+        mut self,
+        f: impl Fn(iced::Point, enzui_webkit::input::ViewPoint) -> Message + 'a,
+    ) -> Self {
+        self.on_long_press = Some(Box::new(f));
         self
     }
 
@@ -982,6 +996,10 @@ impl<'a, Message: 'a> From<EnzWebView<'a, Message>> for Element<'a, Message, The
                 seamed.on_input(v.scale_factor, surface != WebSurface::Hidden, handler)
             }
             None => seamed,
+        };
+        let seamed = match v.on_long_press {
+            Some(handler) if surface != WebSurface::Hidden => seamed.on_long_press(handler),
+            _ => seamed,
         };
         let seamed = match v.on_viewport_resize {
             Some(handler) => {
