@@ -1,4 +1,8 @@
 #define _GNU_SOURCE
+#include <EGL/egl.h>
+#include <EGL/eglext.h>
+#include <fcntl.h>
+#include <gbm.h>
 #include <unistd.h>
 #include <wpe/wpe-platform.h>
 
@@ -7,6 +11,36 @@ typedef gboolean (*EnzuiRenderBuffer)(WPEView *, WPEBuffer *, const WPERectangle
 typedef struct {
     WPEBufferFormats *(*original)(WPEToplevel *);
 } EnzuiFormatsClass;
+
+gboolean enzui_wpe_gpu_compositing_available(void)
+{
+    WPEDisplay *primary = wpe_display_get_primary();
+    WPEDRMDevice *drm = primary ? wpe_display_get_drm_device(primary) : NULL;
+    const char *node = drm ? wpe_drm_device_get_render_node(drm) : NULL;
+    if (!node)
+        return FALSE;
+
+    int fd = open(node, O_RDWR | O_CLOEXEC);
+    if (fd < 0)
+        return FALSE;
+
+    gboolean available = FALSE;
+    struct gbm_device *gbm = gbm_create_device(fd);
+    if (gbm) {
+        EGLDisplay egl = eglGetPlatformDisplay(EGL_PLATFORM_GBM_KHR, gbm, NULL);
+        if (egl != EGL_NO_DISPLAY && eglInitialize(egl, NULL, NULL)) {
+            const char *extensions = eglQueryString(egl, EGL_EXTENSIONS);
+            if (extensions) {
+                g_auto(GStrv) names = g_strsplit(extensions, " ", -1);
+                available = g_strv_contains((const char * const *) names, "EGL_EXT_image_dma_buf_import");
+            }
+            eglTerminate(egl);
+        }
+        gbm_device_destroy(gbm);
+    }
+    close(fd);
+    return available;
+}
 
 static WPEBufferFormats *preferred_formats(WPEToplevel *toplevel)
 {

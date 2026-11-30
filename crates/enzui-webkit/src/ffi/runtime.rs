@@ -2400,7 +2400,7 @@ pub use session_export::PageExportTask;
 pub use session_favicon::FaviconTask;
 mod application_id;
 mod back_forward_cache;
-mod gpu_process;
+pub(super) mod gpu_process;
 mod process_cache;
 mod process_memory;
 #[path = "resource_log.rs"]

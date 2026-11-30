@@ -2490,7 +2490,10 @@ pub(crate) unsafe fn apply_settings(web_view: *mut ffi::WebKitWebView, settings:
             native,
             gbool(settings.media_requires_gesture),
         );
-        webkit_settings_set_enable_webgl(native, gbool(settings.webgl));
+        webkit_settings_set_enable_webgl(
+            native,
+            gbool(settings.webgl && !crate::ffi::runtime::gpu_process::software_compositing()),
+        );
         webkit_settings_set_enable_encrypted_media(native, gbool(settings.encrypted_media));
         webkit_settings_set_enable_webrtc(native, gbool(settings.webrtc));
         webkit_settings_set_enable_media_stream(native, gbool(settings.webrtc));

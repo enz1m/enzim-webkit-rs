@@ -24,6 +24,11 @@ returns `SessionError::GpuProcessUnsupported` if the runtime cannot enable a
 requested feature. Use a matching reviewed source runtime and keep the GPU process
 sandbox enabled.
 
+`HeadlessDisplay::prefer_gpu_process_compositing` checks the primary render node
+and the GBM EGL driver's DMA-BUF support before choosing a mode. Call it before
+creating sessions to use shared-memory rendering when the graphics stack is
+unavailable.
+
 ## Native process and host responsibilities
 
 With the compositing feature enabled, the web process records page/layer updates

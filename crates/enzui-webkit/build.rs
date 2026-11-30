@@ -37,6 +37,11 @@ pub(crate) fn main() {
                  The headless display used by the smoke test needs the WPE Platform \
                  API. Install the same package that provides wpe-webkit-2.0.",
             );
+        let graphics = ["egl", "gbm"].map(|name| {
+            pkg_config::Config::new()
+                .probe(name)
+                .expect("WPE compositing requires EGL and GBM development files")
+        });
 
         // The WPE Platform headless plugin ships as a loadable module the WPE
         // Platform loader dlopens at runtime; there is no linker flag for it,
@@ -82,7 +87,11 @@ pub(crate) fn main() {
                 "-o",
             ])
             .arg(&object);
-        for include in &platform.include_paths {
+        for include in platform
+            .include_paths
+            .iter()
+            .chain(graphics.iter().flat_map(|library| &library.include_paths))
+        {
             compiler.arg("-I").arg(include);
         }
         assert!(
