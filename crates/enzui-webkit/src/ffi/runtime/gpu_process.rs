@@ -14,20 +14,44 @@ thread_local! {
 
 unsafe extern "C" {
     fn enzui_wpe_gpu_compositing_available() -> ffi::GBoolean;
+    fn enzui_wpe_gpu_render_node() -> *const std::ffi::c_char;
 }
 
 impl HeadlessDisplay {
-    /// Select GPU-process compositing when the primary display supports DMA-BUF.
+    /// Select GPU-process compositing when a swap-chain buffer can be allocated,
+    /// exported as DMA-BUF and imported on the primary display.
     ///
-    /// Call before opening the first session. Returns false if the render node
-    /// or its EGL driver is unavailable. Pages then use software rendering,
-    /// with WebGL disabled.
+    /// Call before opening the first session. A failed check selects software
+    /// rendering with WebGL disabled.
     pub fn prefer_gpu_process_compositing(&self) -> bool {
         // SAFETY: a live HeadlessDisplay keeps this call on the WPE owner thread.
         let available = unsafe { enzui_wpe_gpu_compositing_available() != ffi::G_FALSE };
         SOFTWARE.with(|software| software.set(!available));
         set_gpu_process_for_compositing(available);
         available
+    }
+
+    /// Use software rendering for views created after this call.
+    /// Call on the same thread that owns the display and creates the views.
+    pub fn use_software_compositing(&self) {
+        SOFTWARE.with(|software| software.set(true));
+        set_gpu_process_for_compositing(false);
+    }
+
+    /// The render node selected by the primary WPE display, if one is available.
+    #[must_use]
+    pub fn gpu_render_node(&self) -> Option<std::path::PathBuf> {
+        use std::{
+            ffi::{CStr, OsStr},
+            os::unix::ffi::OsStrExt,
+        };
+        // SAFETY: this method runs on the live display's owning thread.
+        let node = unsafe { enzui_wpe_gpu_render_node() };
+        (!node.is_null()).then(|| {
+            // SAFETY: the live display retains the NUL-terminated string.
+            let bytes = unsafe { CStr::from_ptr(node) }.to_bytes();
+            std::path::PathBuf::from(OsStr::from_bytes(bytes))
+        })
     }
 }
 
