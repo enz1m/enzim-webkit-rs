@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Select native runtime v0.1.2, which carries the upstream WebKit 2.54 security
+  and crash fixes and lowers idle Web Audio CPU use. The runtime ABI is unchanged.
+
 ## 0.2.0 — 2026-11-19
 
 - Allow recently viewed tabs to defer their first background memory release.

@@ -12,9 +12,10 @@ FFI/credential-guard bridge. It does not contain or build the WebKit engine.
 
 [`runtime/engine.json`](../runtime/engine.json) selects an engine by immutable
 fork commit and ABI. The matching release is
-[enzim-webkit v0.1.1](https://github.com/enz1m/enzim-webkit/releases/tag/v0.1.1),
-the baseline x86-64 PGO build with asynchronous scaling for large images. The
-manifest also accepts specific earlier builds that were qualified for this ABI.
+[enzim-webkit v0.1.2](https://github.com/enz1m/enzim-webkit/releases/tag/v0.1.2),
+the baseline x86-64 PGO build with the upstream `webkitglib/2.54` security and
+crash fixes. The manifest also accepts specific earlier builds that were
+qualified for this ABI.
 
 ## Application builds
 
