@@ -9,12 +9,7 @@ pub(crate) fn main() {
 
     #[cfg(feature = "wpe")]
     {
-        // Probe the two libraries the FFI actually calls into. `probe` emits the
-        // linker flags on stdout via cargo directives; a missing library is a
-        // hard build failure (as it must be - see the module docs).
-        //
-        // `wpe-webkit-2.0` provides `libWPEWebKit-2.0.so` and (via
-        // wpe-platform.h) `WPEDisplayHeadless`, `WPEBufferSHM`, etc.
+        // Keep this probe mandatory because native bindings link these libraries directly.
         let webkit = pkg_config::Config::new()
             .atleast_version("2.52") // WebKitImage snapshots require the 2.52 ABI.
             .probe("wpe-webkit-2.0")
@@ -25,12 +20,9 @@ pub(crate) fn main() {
                  --features wpe.",
             );
 
-        // The WPE Platform APIs (WPEDisplayHeadless etc.) live in the same
-        // shared object but are exposed by their own .pc file so a caller can
-        // link only the platform if it wants. This code links both so the crate is
-        // self-sufficient.
+        // The platform API shares the WebKit library and has its own pkg-config file.
         let platform = pkg_config::Config::new()
-            .atleast_version("2.50") // WPEDisplay input-device declarations.
+            .atleast_version("2.50")
             .probe("wpe-platform-2.0")
             .expect(
                 "the `wpe` feature requires `wpe-platform-2.0 >= 2.50`. \
@@ -43,10 +35,7 @@ pub(crate) fn main() {
                 .expect("WPE compositing requires EGL and GBM development files")
         });
 
-        // The WPE Platform headless plugin ships as a loadable module the WPE
-        // Platform loader dlopens at runtime; there is no linker flag for it,
-        // only a check that its .pc file exists (so a `wpe` build that will
-        // fail at run time fails at build time instead).
+        // Probe the runtime-loaded headless module now so a missing module fails the build.
         pkg_config::Config::new()
             .atleast_version("2.48")
             .probe("wpe-platform-headless-2.0")
@@ -63,9 +52,7 @@ pub(crate) fn main() {
         // this as a standalone module is required: that signal exists in the
         // sandboxed WebProcess, not in this UI-process Rust library.
         println!("cargo:rerun-if-changed=native/credential_guard_extension.c");
-        // Cargo tracks only the inputs a build script declares, so an
-        // undeclared `CC` leaves the guard and the parser vectors below cached
-        // from whichever compiler ran first.
+        // Track CC so a compiler change rebuilds the guard and parser vectors.
         println!("cargo:rerun-if-env-changed=CC");
         let out_dir = std::path::PathBuf::from(
             std::env::var_os("OUT_DIR").expect("build scripts always receive OUT_DIR"),
@@ -141,9 +128,7 @@ pub(crate) fn main() {
             "C compiler failed to build the WPE credential guard extension"
         );
 
-        // Compile and execute the parser-only branch against static WHATWG
-        // vectors. This makes slash/backslash or leading-C0 drift fail the WPE
-        // build without printing any tested URL (and therefore no userinfo).
+        // Run parser vectors at build time without logging their URLs.
         let parser_test = out_dir.join("credential_guard_parser_test");
         let mut parser_command =
             std::process::Command::new(std::env::var_os("CC").unwrap_or_else(|| "cc".into()));

@@ -9,7 +9,6 @@ publish = false
 description = "Typed WebView engine/runtime over WPE WebKit, with no UI toolkit: WPE sessions, generation-keyed views, default-deny policy, profile isolation, and explicit feature-off mode selection."
 
 [dependencies]
-# Share security and filesystem primitives without a toolkit dependency.
 enzui-security.workspace = true
 rustix = { version = "1.1", features = ["event", "net"] }
 memchr = "2.8"
@@ -18,8 +17,7 @@ serde_json = { version = "1", optional = true }
 
 [features]
 default = []
-# Native declarations use the SDK's C ABI and a small compiled platform shim.
-# No GTK, iced, or other toolkit dependency enters the engine.
+# Native bindings use the SDK C ABI without linking a UI toolkit.
 wpe = ["dep:pkg-config", "dep:png", "dep:serde_json"]
 
 # Diagnostic and negative renderer-isolation controls; never enable in a product build.
@@ -33,12 +31,10 @@ pkg-config = { version = "0.3", optional = true }
 rustix = { version = "1.1", features = ["net"] }
 pkg-config = "0.3"
 
-# Native gates use libc for syscall controls and disposable-child cleanup.
 [target.'cfg(unix)'.dev-dependencies]
 libc = "0.2"
 
-# These targets have no feature-off contract test, so explicit requirements
-# prevent Cargo from compiling vacuous zero-test binaries.
+# Skip integration targets without a feature-off contract.
 [[test]]
 name = "wpe_guard_installation"
 required-features = ["wpe"]
