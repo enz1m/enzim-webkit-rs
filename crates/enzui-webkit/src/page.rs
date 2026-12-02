@@ -92,6 +92,30 @@ pub struct CapturedRedirect {
     pub popup: bool,
 }
 
+/// A link the page opened for another application: a scheme the web doesn't use (an app's own
+/// scheme answering a sign-in the app started, `intent:`, `market:`, `mailto:` from a redirect).
+/// The engine never loads it; the host hands it on.
+#[derive(Clone, PartialEq, Eq)]
+pub struct ExternalLink {
+    /// The full link; it may carry a sign-in's authorization code.
+    pub url: SecretText,
+    /// Whether the page reached it from a person's gesture rather than a
+    /// script or a server redirect.
+    pub user_initiated: bool,
+    /// Whether it arrived as a server redirect.
+    pub redirect: bool,
+}
+
+impl fmt::Debug for ExternalLink {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("ExternalLink")
+            .field("url", &self.url)
+            .field("user_initiated", &self.user_initiated)
+            .field("redirect", &self.redirect)
+            .finish()
+    }
+}
+
 impl fmt::Debug for CapturedRedirect {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("CapturedRedirect")
@@ -767,6 +791,9 @@ pub enum PageEvent {
     TitleChanged(String),
     /// A registered redirect URI was reached and stopped before loading.
     RedirectCaptured(CapturedRedirect),
+    /// A main-frame navigation to a link for another application (see
+    /// [`ExternalLink`]); it was stopped.
+    ExternalLink(ExternalLink),
     /// The page asked to open a window and the policy allowed it. The engine
     /// opens none; the host may load `url` here or elsewhere.
     PopupRequested {

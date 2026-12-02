@@ -1203,6 +1203,23 @@ extern "C" fn on_decide_policy(
                 unsafe { ffi::webkit_policy_decision_ignore(decision) };
                 return ffi::G_TRUE;
             }
+            // A link for another application (an app's own scheme answering its sign-in,
+            // `intent:`, `market:`) in the main frame or a new window: the host's to hand on,
+            // never loaded. A subframe's is dropped.
+            if is_external_link(&uri) {
+                if decision_type == 1 || !is_subframe_navigation(action) {
+                    lease.with_state_no_reentry(|state| {
+                        state.page.push(crate::page::PageEvent::ExternalLink(crate::page::ExternalLink {
+                            url: enzui_security::secret::SecretText::new(uri.clone()),
+                            user_initiated: gesture,
+                            redirect,
+                        }))
+                    });
+                }
+                // SAFETY: this callback owns the live navigation decision.
+                unsafe { ffi::webkit_policy_decision_ignore(decision) };
+                return ffi::G_TRUE;
+            }
             // Native middle-link activation is a host tab request, never a navigation of its source view.
             if decision_type == 0
                 && gesture
@@ -2047,6 +2064,40 @@ fn blob_download_origin(uri: &str, current: &str) -> Option<String> {
     Some(inner.to_owned())
 }
 
+/// Schemes the engine loads or refuses itself; any other is a link for another application
+const WEB_SCHEMES: &[&str] = &[
+    "http", "https", "about", "data", "blob", "file", "javascript", "ws", "wss", "filesystem",
+];
+
+/// A well-formed `scheme:rest` whose scheme the web doesn't use
+fn is_external_link(uri: &str) -> bool {
+    let Some((scheme, rest)) = uri.split_once(':') else { return false };
+    let well_formed = scheme.len() <= 64
+        && scheme.starts_with(|c: char| c.is_ascii_alphabetic())
+        && scheme.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.'));
+    well_formed
+        && !rest.is_empty()
+        && uri.len() <= 8192
+        && !uri.chars().any(|c| c.is_control() || c == ' ')
+        && !WEB_SCHEMES.iter().any(|w| scheme.eq_ignore_ascii_case(w))
+}
+
+/// Whether the navigation targets a subframe (unknown: no)
+fn is_subframe_navigation(action: *mut ffi::WebKitNavigationAction) -> bool {
+    if action.is_null() {
+        return false;
+    }
+    let Some((target_frame, is_main_frame)) = frame_info_api() else {
+        return false;
+    };
+    // SAFETY: the action is borrowed from the live navigation decision, and the
+    // frame information from the action.
+    unsafe {
+        let target = target_frame(action);
+        !target.is_null() && is_main_frame(target) == ffi::G_FALSE
+    }
+}
+
 fn is_frame_inert_navigation(action: *mut ffi::WebKitNavigationAction, url: &str) -> bool {
     let inert = url == "about:srcdoc"
         || url
@@ -2540,4 +2591,26 @@ fn normalized_mime(value: &str) -> Option<String> {
                 .all(|b| b.is_ascii_alphanumeric() || b"!#$%&'+-.^_`|~".contains(&b))
     };
     (token(kind) && token(subtype)).then(|| mime.to_ascii_lowercase())
+}
+
+#[cfg(test)]
+mod external_link_tests {
+    use super::is_external_link;
+
+    #[test]
+    fn links_for_other_apps() {
+        assert!(is_external_link("com.example.app:/oauth2redirect?code=x&state=y"));
+        assert!(is_external_link("myapp://callback?code=1"));
+        assert!(is_external_link("intent://scan/#Intent;scheme=zxing;package=com.example;end"));
+        assert!(is_external_link("market://details?id=com.example"));
+        assert!(is_external_link("mailto:a@b.c"));
+        for web in ["https://a.b/", "HTTP://a.b/", "about:blank", "data:text/plain,x", "blob:https://a.b/1",
+                    "javascript:alert(1)", "file:///etc/passwd", "wss://a.b/"] {
+            assert!(!is_external_link(web), "{web}");
+        }
+        assert!(!is_external_link("no-scheme"));
+        assert!(!is_external_link("1bad:x"));
+        assert!(!is_external_link("app:x y"));
+        assert!(!is_external_link("app:"));
+    }
 }
