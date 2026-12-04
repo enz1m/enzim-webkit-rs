@@ -18,12 +18,12 @@ unsafe_code = "deny"
 [workspace.dependencies]
 enzui-webkit = { path = "crates/enzui-webkit" }
 enzui-webview = { path = "crates/enzui-webview" }
-enzui-security = { git = "https://github.com/enz1m/enzui.git", rev = "79c506c781c1ec54346c87fc6600aa16a96ff1c5" }
-enzui-core = { git = "https://github.com/enz1m/enzui.git", rev = "79c506c781c1ec54346c87fc6600aa16a96ff1c5" }
-enzui-services = { git = "https://github.com/enz1m/enzui.git", rev = "79c506c781c1ec54346c87fc6600aa16a96ff1c5" }
-enzui-theme = { git = "https://github.com/enz1m/enzui.git", rev = "79c506c781c1ec54346c87fc6600aa16a96ff1c5" }
-enzui-widgets = { git = "https://github.com/enz1m/enzui.git", rev = "79c506c781c1ec54346c87fc6600aa16a96ff1c5" }
-enzui-external-image = { git = "https://github.com/enz1m/enzui.git", rev = "79c506c781c1ec54346c87fc6600aa16a96ff1c5" }
+enzui-security = { git = "https://github.com/enz1m/enzui.git", rev = "3f1e9d9905181112f5dd45deb9fa1313b49643c9" }
+enzui-core = { git = "https://github.com/enz1m/enzui.git", rev = "3f1e9d9905181112f5dd45deb9fa1313b49643c9" }
+enzui-services = { git = "https://github.com/enz1m/enzui.git", rev = "3f1e9d9905181112f5dd45deb9fa1313b49643c9" }
+enzui-theme = { git = "https://github.com/enz1m/enzui.git", rev = "3f1e9d9905181112f5dd45deb9fa1313b49643c9" }
+enzui-widgets = { git = "https://github.com/enz1m/enzui.git", rev = "3f1e9d9905181112f5dd45deb9fa1313b49643c9" }
+enzui-external-image = { git = "https://github.com/enz1m/enzui.git", rev = "3f1e9d9905181112f5dd45deb9fa1313b49643c9" }
 iced = { git = "https://github.com/enz1m/enzim-iced.git", rev = "350b97c1c5a89ffc6b3d28a6ea8f10cc89f1d2fd", default-features = false, features = [
     "wgpu",
     "tiny-skia",
