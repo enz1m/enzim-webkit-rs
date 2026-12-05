@@ -4,15 +4,7 @@
   "version": "2.55.0",
   "repository": "https://github.com/enz1m/enzim-webkit.git",
   "branch": "enzim",
-  "source_commit": "c4fec31cce55292933650882fcfe1aa11cc619e3",
-  "compatible_build_commits": [
-    "d8e67db4a0c8e0e09146871d0b06d0aa91625a0f",
-    "705558154356356b2b130b18ed1c6495f3ea3cae",
-    "5a0f9bee8a5e412e6befb6cac566382eb89652ed",
-    "ba6b169904a16f56396377c7d220b700cf56e712",
-    "eeb67180954759327784e33b61f2f2784c8cac64",
-    "16bea0efef664adfcd594f115da9cae274893a16"
-  ],
+  "source_commit": "7d11c58b66de56876709f6250b379fa0928662e7",
   "upstream_commit": "b74592135f6378beaeec14c85c8fa2937a30473b",
   "upstream_revision": "324516@main",
   "gstreamer_playback": {
