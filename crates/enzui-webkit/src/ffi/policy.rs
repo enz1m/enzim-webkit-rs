@@ -1209,11 +1209,13 @@ extern "C" fn on_decide_policy(
             if is_external_link(&uri) {
                 if decision_type == 1 || !is_subframe_navigation(action) {
                     lease.with_state_no_reentry(|state| {
-                        state.page.push(crate::page::PageEvent::ExternalLink(crate::page::ExternalLink {
-                            url: enzui_security::secret::SecretText::new(uri.clone()),
-                            user_initiated: gesture,
-                            redirect,
-                        }))
+                        state.page.push(crate::page::PageEvent::ExternalLink(
+                            crate::page::ExternalLink {
+                                url: enzui_security::secret::SecretText::new(uri.clone()),
+                                user_initiated: gesture,
+                                redirect,
+                            },
+                        ))
                     });
                 }
                 // SAFETY: this callback owns the live navigation decision.
@@ -2066,15 +2068,28 @@ fn blob_download_origin(uri: &str, current: &str) -> Option<String> {
 
 /// Schemes the engine loads or refuses itself; any other is a link for another application
 const WEB_SCHEMES: &[&str] = &[
-    "http", "https", "about", "data", "blob", "file", "javascript", "ws", "wss", "filesystem",
+    "http",
+    "https",
+    "about",
+    "data",
+    "blob",
+    "file",
+    "javascript",
+    "ws",
+    "wss",
+    "filesystem",
 ];
 
 /// A well-formed `scheme:rest` whose scheme the web doesn't use
 fn is_external_link(uri: &str) -> bool {
-    let Some((scheme, rest)) = uri.split_once(':') else { return false };
+    let Some((scheme, rest)) = uri.split_once(':') else {
+        return false;
+    };
     let well_formed = scheme.len() <= 64
         && scheme.starts_with(|c: char| c.is_ascii_alphabetic())
-        && scheme.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.'));
+        && scheme
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.'));
     well_formed
         && !rest.is_empty()
         && uri.len() <= 8192
@@ -2599,13 +2614,25 @@ mod external_link_tests {
 
     #[test]
     fn links_for_other_apps() {
-        assert!(is_external_link("com.example.app:/oauth2redirect?code=x&state=y"));
+        assert!(is_external_link(
+            "com.example.app:/oauth2redirect?code=x&state=y"
+        ));
         assert!(is_external_link("myapp://callback?code=1"));
-        assert!(is_external_link("intent://scan/#Intent;scheme=zxing;package=com.example;end"));
+        assert!(is_external_link(
+            "intent://scan/#Intent;scheme=zxing;package=com.example;end"
+        ));
         assert!(is_external_link("market://details?id=com.example"));
         assert!(is_external_link("mailto:a@b.c"));
-        for web in ["https://a.b/", "HTTP://a.b/", "about:blank", "data:text/plain,x", "blob:https://a.b/1",
-                    "javascript:alert(1)", "file:///etc/passwd", "wss://a.b/"] {
+        for web in [
+            "https://a.b/",
+            "HTTP://a.b/",
+            "about:blank",
+            "data:text/plain,x",
+            "blob:https://a.b/1",
+            "javascript:alert(1)",
+            "file:///etc/passwd",
+            "wss://a.b/",
+        ] {
             assert!(!is_external_link(web), "{web}");
         }
         assert!(!is_external_link("no-scheme"));
