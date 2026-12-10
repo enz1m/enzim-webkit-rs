@@ -18,13 +18,13 @@ unsafe_code = "deny"
 [workspace.dependencies]
 enzui-webkit = { path = "crates/enzui-webkit" }
 enzui-webview = { path = "crates/enzui-webview" }
-enzui-security = { git = "https://github.com/enz1m/enzui.git", rev = "ad772c89604841e38001a09051c0d4370cab6f06" }
-enzui-core = { git = "https://github.com/enz1m/enzui.git", rev = "ad772c89604841e38001a09051c0d4370cab6f06" }
-enzui-services = { git = "https://github.com/enz1m/enzui.git", rev = "ad772c89604841e38001a09051c0d4370cab6f06" }
-enzui-theme = { git = "https://github.com/enz1m/enzui.git", rev = "ad772c89604841e38001a09051c0d4370cab6f06" }
-enzui-widgets = { git = "https://github.com/enz1m/enzui.git", rev = "ad772c89604841e38001a09051c0d4370cab6f06" }
-enzui-external-image = { git = "https://github.com/enz1m/enzui.git", rev = "ad772c89604841e38001a09051c0d4370cab6f06" }
-iced = { git = "https://github.com/enz1m/enzim-iced.git", rev = "7304ac2d13002d2ab1cb22954cf9463ea0fd123e", default-features = false, features = [
+enzui-security = { git = "https://github.com/enz1m/enzui.git", rev = "3ee0cbad4b0e46d361d59542a54bb8879f89728e" }
+enzui-core = { git = "https://github.com/enz1m/enzui.git", rev = "3ee0cbad4b0e46d361d59542a54bb8879f89728e" }
+enzui-services = { git = "https://github.com/enz1m/enzui.git", rev = "3ee0cbad4b0e46d361d59542a54bb8879f89728e" }
+enzui-theme = { git = "https://github.com/enz1m/enzui.git", rev = "3ee0cbad4b0e46d361d59542a54bb8879f89728e" }
+enzui-widgets = { git = "https://github.com/enz1m/enzui.git", rev = "3ee0cbad4b0e46d361d59542a54bb8879f89728e" }
+enzui-external-image = { git = "https://github.com/enz1m/enzui.git", rev = "3ee0cbad4b0e46d361d59542a54bb8879f89728e" }
+iced = { git = "https://github.com/enz1m/enzim-iced.git", rev = "a69f7c1b35a68fc6d61bf63f290ba3157d3fa842", default-features = false, features = [
     "wgpu",
     "tiny-skia",
     "crisp",
@@ -36,9 +36,9 @@ iced = { git = "https://github.com/enz1m/enzim-iced.git", rev = "7304ac2d13002d2
     "svg",
     "a11y",
 ] }
-iced_test = { git = "https://github.com/enz1m/enzim-iced.git", rev = "7304ac2d13002d2ab1cb22954cf9463ea0fd123e" }
-accesskit = { git = "https://github.com/enz1m/enzim-accesskit.git", rev = "853f04b9dd27a6768d1f20069a98a13d4d718dc0" }
-iced_renderer = { git = "https://github.com/enz1m/enzim-iced.git", rev = "7304ac2d13002d2ab1cb22954cf9463ea0fd123e", default-features = false, features = ["fira-sans"] }
+iced_test = { git = "https://github.com/enz1m/enzim-iced.git", rev = "a69f7c1b35a68fc6d61bf63f290ba3157d3fa842" }
+accesskit = { git = "https://github.com/enz1m/enzim-accesskit.git", rev = "1ae742395b45ddcf96cdbf5038e7e792ce7e77aa" }
+iced_renderer = { git = "https://github.com/enz1m/enzim-iced.git", rev = "a69f7c1b35a68fc6d61bf63f290ba3157d3fa842", default-features = false, features = ["fira-sans"] }
 
 
 [patch.crates-io]
