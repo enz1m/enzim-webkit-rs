@@ -25,7 +25,7 @@ unsafe extern "C" {
         context: *mut c_void,
     ) -> c_uint;
     fn eglDestroyContext(display: *mut c_void, context: *mut c_void) -> c_uint;
-    fn eglGetProcAddress(name: *const i8) -> *const c_void;
+    fn eglGetProcAddress(name: *const std::ffi::c_char) -> *const c_void;
 }
 #[link(name = "GLESv2")]
 unsafe extern "C" {
@@ -53,7 +53,7 @@ unsafe extern "C" {
         pixels: *mut c_void,
     );
     fn glGetError() -> c_uint;
-    fn glGetString(name: c_uint) -> *const i8;
+    fn glGetString(name: c_uint) -> *const std::ffi::c_char;
 }
 
 pub fn pixel(frame: &DmaBufFrame) -> [u8; 4] {

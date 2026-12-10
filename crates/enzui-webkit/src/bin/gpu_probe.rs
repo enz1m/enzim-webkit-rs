@@ -384,6 +384,10 @@ fn main() {
         .join()
         .expect("worker-thread refusal");
     }
+    // (a host container without namespaces, such as a chroot on an Android kernel)
+    if std::path::Path::new("/run/.containerenv").exists() {
+        enzui_webkit::ffi::deployment::accept_host_container().expect("host container");
+    }
     let display = HeadlessDisplay::new().expect("native display");
     let mut profiles =
         enzui_webkit::ffi::profile::ProfileStore::new("/unused-ephemeral-gpu-profile");
