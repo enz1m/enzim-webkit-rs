@@ -105,7 +105,10 @@ struct Retained {
     generation: enzui_core::media::Generation,
     seq: enzui_core::media::FrameSeq,
     size: (u32, u32),
-    digest: u64,
+    /// A few rows' digest: frames that differ there are new pictures without a full comparison
+    sample: u64,
+    /// The whole picture's, made only when a later frame's sample matches
+    digest: Option<u64>,
     handle: iced_image::Handle,
 }
 
@@ -115,7 +118,7 @@ impl RetainedFrameHandle {
     pub fn handle_for(&self, frame: &Rgba8Frame) -> iced_image::Handle {
         let mut retained = self.retained.borrow_mut();
         let size = (frame.width(), frame.height());
-        let mut candidate_digest = None;
+        let mut sample = None;
         if let Some(kept) = retained.as_mut()
             && kept.generation == frame.generation()
             && kept.size == size
@@ -123,11 +126,19 @@ impl RetainedFrameHandle {
             if kept.seq == frame.seq() {
                 return kept.handle.clone();
             }
-            let digest = pixel_digest(frame.pixels());
-            candidate_digest = Some(digest);
-            if kept.digest == digest {
-                kept.seq = frame.seq();
-                return kept.handle.clone();
+            // While a page scrolls or animates every frame is new: a sample of its rows tells
+            // so at once, where hashing every pixel costs milliseconds a frame on a slow CPU
+            let s = sample_digest(frame.pixels(), frame.width());
+            sample = Some(s);
+            if kept.sample == s {
+                let digest = pixel_digest(frame.pixels());
+                let kept_digest = *kept
+                    .digest
+                    .get_or_insert_with(|| handle_digest(&kept.handle).unwrap_or(!digest));
+                if kept_digest == digest {
+                    kept.seq = frame.seq();
+                    return kept.handle.clone();
+                }
             }
         }
         let handle = web_frame_handle(frame);
@@ -135,7 +146,8 @@ impl RetainedFrameHandle {
             generation: frame.generation(),
             seq: frame.seq(),
             size,
-            digest: candidate_digest.unwrap_or_else(|| pixel_digest(frame.pixels())),
+            sample: sample.unwrap_or_else(|| sample_digest(frame.pixels(), frame.width())),
+            digest: None,
             handle: handle.clone(),
         });
         handle
@@ -150,10 +162,46 @@ impl RetainedFrameHandle {
 fn pixel_digest(pixels: &[u8]) -> u64 {
     #[cfg(test)]
     PIXEL_DIGEST_CALLS.with(|count| count.set(count.get() + 1));
-    use std::hash::{Hash, Hasher};
-    let mut hasher = std::collections::hash_map::DefaultHasher::new();
-    pixels.hash(&mut hasher);
-    hasher.finish()
+    word_hash(pixels)
+}
+
+/// 64 evenly spaced rows (and the last), for telling different pictures apart cheaply
+fn sample_digest(pixels: &[u8], width: u32) -> u64 {
+    let row = width as usize * 4;
+    if row == 0 || pixels.len() < row {
+        return word_hash(pixels);
+    }
+    let rows = pixels.len() / row;
+    let step = (rows / 64).max(1);
+    let mut h = 0u64;
+    for r in (0..rows).step_by(step).chain(std::iter::once(rows - 1)) {
+        h = h.rotate_left(5) ^ word_hash(&pixels[r * row..(r + 1) * row]);
+    }
+    h
+}
+
+/// The retained picture's digest, from the pixels its handle holds
+fn handle_digest(handle: &iced_image::Handle) -> Option<u64> {
+    match handle {
+        iced_image::Handle::Rgba { pixels, .. } => Some(pixel_digest(pixels)),
+        _ => None,
+    }
+}
+
+/// A fast word-wise hash for telling pictures apart (not for untrusted input: equal digests are
+/// only ever compared against the same view's own frames)
+fn word_hash(bytes: &[u8]) -> u64 {
+    const K: u64 = 0x9E37_79B9_7F4A_7C15;
+    let mut h = bytes.len() as u64;
+    let mut chunks = bytes.chunks_exact(8);
+    for c in &mut chunks {
+        let w = u64::from_le_bytes(c.try_into().unwrap_or([0; 8]));
+        h = (h.rotate_left(5) ^ w).wrapping_mul(K);
+    }
+    for &b in chunks.remainder() {
+        h = (h.rotate_left(5) ^ u64::from(b)).wrapping_mul(K);
+    }
+    h
 }
 
 #[cfg(test)]
