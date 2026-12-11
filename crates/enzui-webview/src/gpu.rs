@@ -72,8 +72,12 @@ impl GpuFrame {
     /// Wrap shared native allocation metadata without duplicating plane descriptors.
     ///
     /// `allocation` has the same producer-identity requirements as [`Self::from_native`].
-    /// Native completion is requested on first command encoding, separately from
-    /// the producer lease retained through final GPU use. Call [`Self::discard`]
+    /// Native completion is requested at once, so the engine renders its next frame while
+    /// this one is drawn (one frame in flight, as a display's double buffering: requested
+    /// only at the first command encoding, every frame waited for the host's whole draw
+    /// and the two ran in series); the producer lease is still retained through final GPU
+    /// use, and the engine holds at most
+    /// [`enzui_webkit::ffi::presentation::MAX_HELD_GPU_FRAMES`] of them. Call [`Self::discard`]
     /// when rejecting or superseding a frame, including an import refusal whose
     /// renderer may still retain the frame. Final drop also releases backpressure.
     #[cfg(feature = "wpe")]
@@ -102,6 +106,7 @@ impl GpuFrame {
                 })
                 .collect(),
         };
+        completion.presented();
         let discard = completion.clone();
         let encoded = completion.clone();
         let frame = ExternalFrame::with_on_encoded_scaled(
