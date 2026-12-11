@@ -759,6 +759,15 @@ pub enum PageEvent {
         /// `stop`, or a policy refusal).
         cancelled: bool,
     },
+    /// The policy refused a main-frame navigation before it started. The
+    /// engine drops such a navigation without a load event, so the page on
+    /// show stays as it was. `url` is redacted in `Debug`.
+    NavigationRefused {
+        /// The refused URL.
+        url: PolicyUrl,
+        /// Whether a user gesture, rather than script, started it.
+        user_initiated: bool,
+    },
     /// The estimated load progress, from 0.0 to 1.0.
     Progress(f64),
     /// The view's address changed (navigation, redirect, `history.pushState`).
