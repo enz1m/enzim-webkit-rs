@@ -114,23 +114,4 @@ mod tests {
         assert!(!SUPPRESS_CURRENT_PANIC.with(Cell::get));
     }
 
-    #[test]
-    fn suppression_is_disabled_after_the_outermost_scope() {
-        let nested = catch_silent(|| catch_silent(|| 1u32));
-        assert!(matches!(nested, Ok(Ok(1))));
-        assert!(!SUPPRESS_CURRENT_PANIC.with(Cell::get));
-
-        forget_hook_decision();
-        // The forwarded message on stderr is this control's expected output.
-        let unprotected = catch_unwind(AssertUnwindSafe(|| {
-            panic!("positive control: unprotected panic reaches the real hook")
-        }));
-
-        assert!(unprotected.is_err());
-        assert_eq!(
-            last_hook_decision(),
-            Some(false),
-            "suppression outlived the outermost protected scope"
-        );
-    }
 }

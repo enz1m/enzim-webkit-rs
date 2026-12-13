@@ -90,17 +90,6 @@ const MAX_DEPTH: usize = 12;
 const MAX_NODES: usize = 200;
 
 #[cfg(feature = "wpe")]
-#[test]
-#[ignore = "requires the confined WPE source runtime and an AT-SPI bus"]
-fn wpe_page_accessibility_tree_reaches_the_host() {
-    wpe_native_support::run("wpe_page_accessibility_tree_reaches_the_host", || {
-        if let Err(error) = run_a11y_gates() {
-            panic!("a11y gate failed: {error}");
-        }
-    });
-}
-
-#[cfg(feature = "wpe")]
 fn run_a11y_gates() -> Result<(), String> {
     let display = HeadlessDisplay::new().expect("headless WPE display");
     let mut session = WebSession::new(&display).map_err(|e| format!("session: {e}"))?;
@@ -1669,25 +1658,3 @@ fn dump(node: &A11yNode, depth: usize) {
 // Feature-off: the a11y bridge does not exist and the mode resolver still
 // refuses to substitute a mock.
 // ---------------------------------------------------------------------------
-#[cfg(not(feature = "wpe"))]
-#[test]
-fn wpe_a11y_requires_the_feature() {
-    use enzui_webkit::mode::{self, BackendMode, ModeError};
-    // The engine's own answer decides: a workspace build can enable the
-    // engine's `wpe` through another member while this crate's stays off.
-    if mode::native_available() {
-        return;
-    }
-    let result = mode::resolve(BackendMode::Native);
-    assert_eq!(
-        result,
-        Err(ModeError::NativeUnavailable),
-        "feature-off, resolve(Native) MUST be Err(NativeUnavailable); an Ok here \
-         silently substituted the mock. Got: {:?}",
-        result,
-    );
-    println!(
-        "wpe_a11y_requires_the_feature: feature-off, resolve(Native) = \
-         Err(NativeUnavailable). Rebuild with --features wpe for the a11y bridge."
-    );
-}

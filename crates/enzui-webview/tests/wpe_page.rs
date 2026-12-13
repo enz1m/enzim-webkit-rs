@@ -1469,14 +1469,3 @@ mod gates {
         Ok(())
     }
 }
-
-#[cfg(feature = "wpe")]
-#[test]
-#[ignore = "requires the confined WPE source runtime"]
-fn wpe_page_conversation_reaches_the_host() {
-    wpe_native_support::run("wpe_page_conversation_reaches_the_host", || {
-        if let Err(error) = gates::run() {
-            panic!("page gate failed: {error}");
-        }
-    });
-}

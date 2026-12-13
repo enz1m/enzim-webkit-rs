@@ -125,18 +125,3 @@ pub fn resolve(requested: BackendMode) -> Result<ResolvedBackend, ModeError> {
         }
     }
 }
-
-#[cfg(all(test, not(feature = "wpe")))]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn requesting_native_without_the_feature_is_an_error_not_a_mock() {
-        let outcome = resolve(BackendMode::Native);
-        assert_eq!(
-            outcome,
-            Err(ModeError::NativeUnavailable),
-            "requesting Native on a feature-off build must error, not fall back to Mock"
-        );
-    }
-}

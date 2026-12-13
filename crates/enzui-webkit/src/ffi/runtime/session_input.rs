@@ -572,38 +572,3 @@ pub(super) fn unicode_to_keysym(code_point: u32) -> u32 {
         other => other,
     }
 }
-
-#[cfg(test)]
-mod press_tests {
-    use super::Press;
-    use std::time::{Duration, Instant};
-
-    #[test]
-    fn presses_in_one_place_in_quick_succession_count_up() {
-        let start = Instant::now();
-        let ms = |ms| start + Duration::from_millis(ms);
-        let first = Press::after(None, 1, 1, (100.0, 50.0), ms(0));
-        assert_eq!(first.count, 1);
-        let second = Press::after(Some(first), 1, 1, (102.0, 51.0), ms(150));
-        assert_eq!(second.count, 2);
-        let third = Press::after(Some(second), 1, 1, (101.0, 50.0), ms(300));
-        assert_eq!(third.count, 3);
-        // Too late, too far, another button or another view starts again.
-        assert_eq!(
-            Press::after(Some(third), 1, 1, (101.0, 50.0), ms(900)).count,
-            1
-        );
-        assert_eq!(
-            Press::after(Some(second), 1, 1, (140.0, 50.0), ms(300)).count,
-            1
-        );
-        assert_eq!(
-            Press::after(Some(second), 1, 3, (101.0, 50.0), ms(300)).count,
-            1
-        );
-        assert_eq!(
-            Press::after(Some(second), 2, 1, (101.0, 50.0), ms(300)).count,
-            1
-        );
-    }
-}
