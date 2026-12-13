@@ -957,3 +957,27 @@ fn concurrent_requests_through_a_panicking_seam_fail_closed_and_poison() {
     let rendered = format!("{:?}", guard.events());
     assert!(!rendered.contains("DO-NOT-LOG"), "panic payload retained");
 }
+
+#[test]
+fn dns_error_page_preserves_denial_and_other_policy_errors() {
+    for reason in ["destination-unresolvable", "credentials-in-url"] {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let mut reader = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+        respond(&mut listener.accept().unwrap().0, 403, reason);
+        let mut reply = String::new();
+        reader.read_to_string(&mut reply).unwrap();
+        assert!(reply.starts_with("HTTP/1.1 403 Forbidden"));
+        assert_eq!(denial_reason(&reply).as_deref(), Some(reason));
+        let (headers, body) = reply.split_once("\r\n\r\n").unwrap();
+        assert!(headers.contains(&format!("Content-Length: {}", body.len())));
+        if reason == "destination-unresolvable" {
+            assert!(headers.contains("Content-Type: text/html"));
+            assert!(
+                body.contains("Can’t find this site") || body.contains("No internet connection")
+            );
+            assert!(body.contains("Try again"));
+        } else {
+            assert_eq!(body, "enzUI destination policy: credentials-in-url\n");
+        }
+    }
+}

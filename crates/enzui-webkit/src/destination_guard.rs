@@ -2023,6 +2023,23 @@ fn respond_proxy_auth_required(client: &mut TcpStream) {
     let _ = client.shutdown(Shutdown::Both);
 }
 
+// UDP connect asks the kernel to select a route without sending a packet.
+// Only diagnose offline when both families explicitly lack a route.
+fn no_network_route() -> bool {
+    use std::io::ErrorKind::{NetworkDown, NetworkUnreachable};
+    use std::net::UdpSocket;
+    [
+        ("0.0.0.0:0", "192.0.2.1:53"),
+        ("[::]:0", "[2001:db8::1]:53"),
+    ]
+    .into_iter()
+    .all(|(bind, target)| {
+        UdpSocket::bind(bind)
+            .and_then(|socket| socket.connect(target))
+            .is_err_and(|e| matches!(e.kind(), NetworkDown | NetworkUnreachable))
+    })
+}
+
 fn respond(client: &mut TcpStream, status: u16, reason: &str) {
     let text = match status {
         400 => "Bad Request",
@@ -2031,12 +2048,32 @@ fn respond(client: &mut TcpStream, status: u16, reason: &str) {
         _ => "Bad Gateway",
     };
     let unavailable = status == 502 && reason == "upstream-unreachable";
-    let body = if unavailable {
-        include_str!("destination_guard/unreachable.html").to_owned()
+    let unresolved = status == 403 && reason == DestinationDenial::Unresolvable.reason();
+    let body = if unavailable || unresolved {
+        let template = include_str!("destination_guard/unreachable.html");
+        let (heading, detail) = if unavailable {
+            (
+                "Connection unavailable",
+                "Check your network or proxy settings, then try again. The connection to this site could not be established.",
+            )
+        } else if no_network_route() {
+            (
+                "No internet connection",
+                "Connect to Wi-Fi or mobile data, then try again.",
+            )
+        } else {
+            (
+                "Can’t find this site",
+                "The site’s address couldn’t be resolved. Check the spelling and your internet connection, then try again.",
+            )
+        };
+        template
+            .replace("{heading}", heading)
+            .replace("{detail}", detail)
     } else {
         format!("enzUI destination policy: {reason}\n")
     };
-    let content_type = if unavailable {
+    let content_type = if unavailable || unresolved {
         "text/html; charset=utf-8"
     } else {
         "text/plain"
