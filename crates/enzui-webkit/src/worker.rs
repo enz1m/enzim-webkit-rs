@@ -344,57 +344,8 @@ impl<C: Send + 'static> Drop for CommandWorker<C> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::Weak;
 
-    /// A stand-in for the native state a real worker owns (session, profile
-    /// store, display). The test holds only a `Weak`, so "released" is observed
-    /// through the allocation being gone, not through a flag someone set.
-    struct NativeResources {
-        _payload: Vec<u8>,
-    }
-
-    fn resources() -> Arc<NativeResources> {
-        Arc::new(NativeResources {
-            _payload: vec![0u8; 4096],
-        })
-    }
-
-    /// Every bound in these tests. A worker that ignores the stop flag must fail
-    /// the assertion, not hang the binary.
     const BUDGET: Duration = Duration::from_millis(1_500);
-    /// One command takes this long, so a saturated queue costs far more than the
-    /// budget to execute - abandoning it is the only way to finish in time.
-    const SLOW_COMMAND: Duration = Duration::from_millis(300);
-
-    fn slow_worker(capacity: usize) -> (CommandWorker<Vec<u8>>, Weak<NativeResources>) {
-        let owned = resources();
-        let weak = Arc::downgrade(&owned);
-        let worker = CommandWorker::spawn("teardown-test-slow", capacity, BUDGET, move |rx| {
-            let held = owned;
-            while let Some(command) = rx.next() {
-                // Real work: bounded per command, oblivious to shutdown.
-                thread::sleep(SLOW_COMMAND);
-                drop(command);
-            }
-            drop(held);
-        })
-        .expect("spawn worker");
-        (worker, weak)
-    }
-
-    /// Fill the bounded queue until it refuses, proving an in-band `Shutdown`
-    /// message could not have been delivered on this path.
-    fn saturate(worker: &CommandWorker<Vec<u8>>) -> usize {
-        let mut sent = 0;
-        loop {
-            match worker.try_send(vec![7u8; 64]) {
-                Ok(()) => sent += 1,
-                Err(TrySendError::Full(_)) => return sent,
-                Err(TrySendError::Disconnected(_)) => panic!("worker died before the queue filled"),
-            }
-            assert!(sent < 1_000, "a bounded queue must refuse eventually");
-        }
-    }
 
     #[test]
     fn a_panicking_worker_is_still_joined() {

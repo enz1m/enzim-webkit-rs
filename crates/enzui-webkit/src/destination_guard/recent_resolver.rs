@@ -228,7 +228,6 @@ impl<R: Resolver> Resolver for RecentResolver<R> {
 #[cfg(test)]
 mod concurrent_tests {
     use super::*;
-    use std::sync::Barrier;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
     struct Blocked {
