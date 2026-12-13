@@ -4243,5 +4243,4 @@ mod metadata_revision_tests {
             Some("https://bank.example/login")
         );
     }
-
 }

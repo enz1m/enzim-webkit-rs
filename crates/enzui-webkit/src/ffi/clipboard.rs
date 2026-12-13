@@ -572,5 +572,4 @@ mod tests {
         assert_eq!(backend.source_removals, 0, "no timeout was armed");
         assert_eq!(drops.get(), 1, "callback state must be dropped once");
     }
-
 }
