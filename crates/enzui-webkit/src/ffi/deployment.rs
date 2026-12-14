@@ -202,15 +202,28 @@ pub(crate) fn configure() -> Result<(), String> {
     result
 }
 
-fn font_cache(root: &Path) -> Option<CString> {
-    let path = root.join("fontconfig");
-    if !root.is_absolute()
+fn unredirected_dir(path: &Path) -> Option<CString> {
+    if !path.is_absolute()
         || path.canonicalize().ok()?.as_os_str() != path.as_os_str()
         || !path.is_dir()
     {
         return None;
     }
     CString::new(path.as_os_str().as_bytes()).ok()
+}
+
+fn font_cache(root: &Path) -> Option<CString> {
+    if !root.is_absolute() {
+        return None;
+    }
+    unredirected_dir(&root.join("fontconfig"))
+}
+
+fn gstreamer_cache(root: &Path) -> Option<CString> {
+    if !root.is_absolute() {
+        return None;
+    }
+    unredirected_dir(&root.join("gstreamer-1.0"))
 }
 
 fn configure_native(directory: &Path, flatpak: bool) -> Result<(), String> {
@@ -223,11 +236,16 @@ fn configure_native(directory: &Path, flatpak: bool) -> Result<(), String> {
     if context.is_null() {
         return Err("webkit_web_context_get_default returned NULL".into());
     }
-    // Fontconfig maintains its own cache. Never create it or follow a redirected cache path.
-    let fonts = flatpak
+    // Fontconfig and GStreamer maintain their own caches. Never create or follow redirected paths.
+    let xdg_cache = flatpak
         .then(|| std::env::var_os("XDG_CACHE_HOME"))
-        .flatten()
-        .and_then(|root| font_cache(Path::new(&root)));
+        .flatten();
+    let fonts = xdg_cache
+        .as_deref()
+        .and_then(|root| font_cache(Path::new(root)));
+    let gst_cache = xdg_cache
+        .as_deref()
+        .and_then(|root| gstreamer_cache(Path::new(root)));
     // SAFETY: the default context and canonical directory strings remain live for each call.
     unsafe {
         super::wpe::webkit_web_context_add_path_to_sandbox(
@@ -239,6 +257,13 @@ fn configure_native(directory: &Path, flatpak: bool) -> Result<(), String> {
             super::wpe::webkit_web_context_add_path_to_sandbox(
                 context,
                 fonts.as_ptr(),
+                super::wpe::G_TRUE,
+            );
+        }
+        if let Some(ref gst_cache) = gst_cache {
+            super::wpe::webkit_web_context_add_path_to_sandbox(
+                context,
+                gst_cache.as_ptr(),
                 super::wpe::G_TRUE,
             );
         }
@@ -270,5 +295,28 @@ fn font_cache_requires_an_existing_unredirected_directory() -> std::io::Result<(
     symlink(&root, &cache)?;
     assert!(font_cache(&root).is_none());
     fs::remove_file(cache)?;
+    fs::remove_dir(root)
+}
+
+#[test]
+fn gstreamer_cache_requires_an_existing_unredirected_directory() -> std::io::Result<()> {
+    use std::fs;
+    use std::os::unix::fs::symlink;
+
+    let root = std::env::temp_dir()
+        .canonicalize()?
+        .join(format!("webkit-gst-cache-{}", std::process::id()));
+    fs::create_dir(&root)?;
+    let dir = root.join("gstreamer-1.0");
+    assert!(gstreamer_cache(&root).is_none());
+    fs::create_dir(&dir)?;
+    assert_eq!(
+        gstreamer_cache(&root).unwrap().as_bytes(),
+        dir.as_os_str().as_bytes()
+    );
+    fs::remove_dir(&dir)?;
+    symlink(&root, &dir)?;
+    assert!(gstreamer_cache(&root).is_none());
+    fs::remove_file(dir)?;
     fs::remove_dir(root)
 }
