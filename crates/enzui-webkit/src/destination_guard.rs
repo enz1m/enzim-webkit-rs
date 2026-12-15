@@ -157,7 +157,7 @@ pub struct TcpConnector;
 impl Connector for TcpConnector {
     fn desktop_proxy(&self) -> bool {
         std::env::var("GIO_USE_PROXY_RESOLVER").as_deref() == Ok("portal")
-            || std::env::var("FLATPAK_ID").as_deref() == Ok("org.enzim.Browser")
+            || std::env::var("FLATPAK_ID").as_deref() == Ok("dev.enzim.Browser")
     }
 
     fn connect_datagram(&self, addr: SocketAddr) -> std::io::Result<std::net::UdpSocket> {
