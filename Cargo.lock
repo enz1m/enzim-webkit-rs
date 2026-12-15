@@ -889,7 +889,7 @@ dependencies = [
 [[package]]
 name = "enzui-clipboard"
 version = "0.3.0-alpha.1"
-source = "git+https://github.com/enz1m/enzui.git?rev=7a2fdf746d95cfed2817970d34c9f8c7ac130a4d#7a2fdf746d95cfed2817970d34c9f8c7ac130a4d"
+source = "git+https://github.com/enz1m/enzui.git?rev=191d2eaf19c33317d20122a03505fe98e12a3307#191d2eaf19c33317d20122a03505fe98e12a3307"
 dependencies = [
  "enzui-core",
  "enzui-security",
@@ -903,7 +903,7 @@ dependencies = [
 [[package]]
 name = "enzui-clipboard-runtime"
 version = "0.3.0-alpha.1"
-source = "git+https://github.com/enz1m/enzui.git?rev=7a2fdf746d95cfed2817970d34c9f8c7ac130a4d#7a2fdf746d95cfed2817970d34c9f8c7ac130a4d"
+source = "git+https://github.com/enz1m/enzui.git?rev=191d2eaf19c33317d20122a03505fe98e12a3307#191d2eaf19c33317d20122a03505fe98e12a3307"
 dependencies = [
  "enzui-clipboard",
  "enzui-core",
@@ -919,7 +919,7 @@ dependencies = [
 [[package]]
 name = "enzui-core"
 version = "0.3.0-alpha.1"
-source = "git+https://github.com/enz1m/enzui.git?rev=7a2fdf746d95cfed2817970d34c9f8c7ac130a4d#7a2fdf746d95cfed2817970d34c9f8c7ac130a4d"
+source = "git+https://github.com/enz1m/enzui.git?rev=191d2eaf19c33317d20122a03505fe98e12a3307#191d2eaf19c33317d20122a03505fe98e12a3307"
 dependencies = [
  "accesskit",
  "enzui-icons",
@@ -963,7 +963,7 @@ dependencies = [
 [[package]]
 name = "enzui-external-image"
 version = "0.3.0-alpha.1"
-source = "git+https://github.com/enz1m/enzui.git?rev=7a2fdf746d95cfed2817970d34c9f8c7ac130a4d#7a2fdf746d95cfed2817970d34c9f8c7ac130a4d"
+source = "git+https://github.com/enz1m/enzui.git?rev=191d2eaf19c33317d20122a03505fe98e12a3307#191d2eaf19c33317d20122a03505fe98e12a3307"
 dependencies = [
  "ash",
  "bytemuck",
@@ -976,17 +976,17 @@ dependencies = [
 [[package]]
 name = "enzui-icons"
 version = "0.3.0-alpha.1"
-source = "git+https://github.com/enz1m/enzui.git?rev=7a2fdf746d95cfed2817970d34c9f8c7ac130a4d#7a2fdf746d95cfed2817970d34c9f8c7ac130a4d"
+source = "git+https://github.com/enz1m/enzui.git?rev=191d2eaf19c33317d20122a03505fe98e12a3307#191d2eaf19c33317d20122a03505fe98e12a3307"
 
 [[package]]
 name = "enzui-parent-lease"
 version = "0.3.0-alpha.1"
-source = "git+https://github.com/enz1m/enzui.git?rev=7a2fdf746d95cfed2817970d34c9f8c7ac130a4d#7a2fdf746d95cfed2817970d34c9f8c7ac130a4d"
+source = "git+https://github.com/enz1m/enzui.git?rev=191d2eaf19c33317d20122a03505fe98e12a3307#191d2eaf19c33317d20122a03505fe98e12a3307"
 
 [[package]]
 name = "enzui-security"
 version = "0.3.0-alpha.1"
-source = "git+https://github.com/enz1m/enzui.git?rev=7a2fdf746d95cfed2817970d34c9f8c7ac130a4d#7a2fdf746d95cfed2817970d34c9f8c7ac130a4d"
+source = "git+https://github.com/enz1m/enzui.git?rev=191d2eaf19c33317d20122a03505fe98e12a3307#191d2eaf19c33317d20122a03505fe98e12a3307"
 dependencies = [
  "rustix",
 ]
@@ -994,7 +994,7 @@ dependencies = [
 [[package]]
 name = "enzui-services"
 version = "0.3.0-alpha.1"
-source = "git+https://github.com/enz1m/enzui.git?rev=7a2fdf746d95cfed2817970d34c9f8c7ac130a4d#7a2fdf746d95cfed2817970d34c9f8c7ac130a4d"
+source = "git+https://github.com/enz1m/enzui.git?rev=191d2eaf19c33317d20122a03505fe98e12a3307#191d2eaf19c33317d20122a03505fe98e12a3307"
 dependencies = [
  "cc",
  "enzui-core",
@@ -1010,7 +1010,7 @@ dependencies = [
 [[package]]
 name = "enzui-test-support"
 version = "0.3.0-alpha.1"
-source = "git+https://github.com/enz1m/enzui.git?rev=7a2fdf746d95cfed2817970d34c9f8c7ac130a4d#7a2fdf746d95cfed2817970d34c9f8c7ac130a4d"
+source = "git+https://github.com/enz1m/enzui.git?rev=191d2eaf19c33317d20122a03505fe98e12a3307#191d2eaf19c33317d20122a03505fe98e12a3307"
 dependencies = [
  "iced_core",
 ]
@@ -1018,7 +1018,7 @@ dependencies = [
 [[package]]
 name = "enzui-theme"
 version = "0.3.0-alpha.1"
-source = "git+https://github.com/enz1m/enzui.git?rev=7a2fdf746d95cfed2817970d34c9f8c7ac130a4d#7a2fdf746d95cfed2817970d34c9f8c7ac130a4d"
+source = "git+https://github.com/enz1m/enzui.git?rev=191d2eaf19c33317d20122a03505fe98e12a3307#191d2eaf19c33317d20122a03505fe98e12a3307"
 dependencies = [
  "iced_core",
  "iced_futures",
@@ -1028,7 +1028,7 @@ dependencies = [
 [[package]]
 name = "enzui-wayland"
 version = "0.3.0-alpha.1"
-source = "git+https://github.com/enz1m/enzui.git?rev=7a2fdf746d95cfed2817970d34c9f8c7ac130a4d#7a2fdf746d95cfed2817970d34c9f8c7ac130a4d"
+source = "git+https://github.com/enz1m/enzui.git?rev=191d2eaf19c33317d20122a03505fe98e12a3307#191d2eaf19c33317d20122a03505fe98e12a3307"
 dependencies = [
  "enzui-core",
  "enzui-parent-lease",
@@ -1072,7 +1072,7 @@ dependencies = [
 [[package]]
 name = "enzui-widgets"
 version = "0.3.0-alpha.1"
-source = "git+https://github.com/enz1m/enzui.git?rev=7a2fdf746d95cfed2817970d34c9f8c7ac130a4d#7a2fdf746d95cfed2817970d34c9f8c7ac130a4d"
+source = "git+https://github.com/enz1m/enzui.git?rev=191d2eaf19c33317d20122a03505fe98e12a3307#191d2eaf19c33317d20122a03505fe98e12a3307"
 dependencies = [
  "bytemuck",
  "enzui-clipboard",
@@ -1088,15 +1088,11 @@ dependencies = [
  "iced_wgpu",
  "iced_winit",
  "image",
- "kurbo 0.11.3",
  "log",
  "pulldown-cmark",
  "qrcode",
  "raw-window-handle",
  "resvg",
- "roxmltree 0.21.2",
- "simplecss",
- "svgtypes 0.15.3",
  "unicode-linebreak",
  "unicode-segmentation",
  "unicode-width",
@@ -1462,15 +1458,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "getopts"
-version = "0.2.24"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cfe4fbac503b8d1f88e6676011885f34b7174f46e59956bba534ba83abded4df"
-dependencies = [
- "unicode-width",
-]
-
-[[package]]
 name = "getrandom"
 version = "0.3.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1776,7 +1763,7 @@ dependencies = [
  "cosmic-text",
  "iced_debug",
  "iced_graphics",
- "kurbo 0.13.1",
+ "kurbo",
  "log",
  "resvg",
  "rustc-hash 2.1.3",
@@ -1814,7 +1801,6 @@ dependencies = [
  "iced_runtime",
  "log",
  "num-traits",
- "pulldown-cmark",
  "qrcode",
  "rustc-hash 2.1.3",
  "thiserror 2.0.21",
@@ -2314,17 +2300,6 @@ name = "khronos_api"
 version = "3.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e2db585e1d738fc771bf08a151420d3ed193d9d895a36df7f6f8a9456b911ddc"
-
-[[package]]
-name = "kurbo"
-version = "0.11.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c62026ae44756f8a599ba21140f350303d4f08dcdcc71b5ad9c9bb8128c13c62"
-dependencies = [
- "arrayvec",
- "euclid",
- "smallvec",
-]
 
 [[package]]
 name = "kurbo"
@@ -3384,17 +3359,9 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f86ba2052aebccc42cbbb3ed234b8b13ce76f75c3551a303cb2bcffcff12bb14"
 dependencies = [
  "bitflags",
- "getopts",
  "memchr",
- "pulldown-cmark-escape",
  "unicase",
 ]
-
-[[package]]
-name = "pulldown-cmark-escape"
-version = "0.11.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "007d8adb5ddab6f8e3f491ac63566a7d5002cc7ed73901f72057943fa71ae1ae"
 
 [[package]]
 name = "pxfm"
@@ -3519,7 +3486,7 @@ dependencies = [
  "log",
  "pico-args",
  "rgb",
- "svgtypes 0.16.2",
+ "svgtypes",
  "tiny-skia",
  "usvg",
 ]
@@ -3896,21 +3863,11 @@ checksum = "0193cc4331cfd2f3d2011ef287590868599a2f33c3e69bc22c1a3d3acf9e02fb"
 
 [[package]]
 name = "svgtypes"
-version = "0.15.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "68c7541fff44b35860c1a7a47a7cadf3e4a304c457b58f9870d9706ece028afc"
-dependencies = [
- "kurbo 0.11.3",
- "siphasher",
-]
-
-[[package]]
-name = "svgtypes"
 version = "0.16.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9f12b12995e3638c70618c1facb1ce65302f6a6f706b675f07c58a5d7391120e"
 dependencies = [
- "kurbo 0.13.1",
+ "kurbo",
  "siphasher",
 ]
 
@@ -4336,7 +4293,7 @@ dependencies = [
  "fontdb",
  "harfrust",
  "imagesize",
- "kurbo 0.13.1",
+ "kurbo",
  "log",
  "pico-args",
  "roxmltree 0.21.2",
@@ -4344,7 +4301,7 @@ dependencies = [
  "siphasher",
  "skrifa",
  "strict-num",
- "svgtypes 0.16.2",
+ "svgtypes",
  "tiny-skia-path",
  "unicode-bidi",
  "unicode-script",
