@@ -2027,12 +2027,6 @@ pub const WPE_BUTTON_SECONDARY: c_uint = 3;
 /// Source: `/usr/include/xkbcommon/xkbcommon-keysyms.h`
 pub const XKB_KEY_SPACE: c_uint = 0x0020;
 
-/// Hardware scancode for the space bar in XKB space: evdev `KEY_SPACE` (57)
-/// plus the conventional +8 offset from evdev to XKB.
-///
-/// Source: `/usr/include/linux/input-event-codes.h` (`KEY_SPACE` = 57).
-pub const XKB_SCANCODE_SPACE: c_uint = 57 + 8;
-
 // ---------------------------------------------------------------------------
 // WebKit enum values, mirrored as constants so the FFI stays typed-int-clean.
 // ---------------------------------------------------------------------------

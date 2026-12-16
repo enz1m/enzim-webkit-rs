@@ -818,12 +818,14 @@ impl<'a, Message> EnzWebView<'a, Message> {
             InputEvent::KeyPressed {
                 view: self.view,
                 key,
+                scancode: None,
                 modifiers,
             }
         } else {
             InputEvent::KeyReleased {
                 view: self.view,
                 key,
+                scancode: None,
                 modifiers,
             }
         })

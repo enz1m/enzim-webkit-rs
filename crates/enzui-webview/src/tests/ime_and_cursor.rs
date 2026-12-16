@@ -236,3 +236,58 @@ fn routed_sequence(
 // because the properties under test are per-tree state (grabs, modifier
 // latch) that a one-event probe cannot see.
 // ------------------------------------------------------------------
+
+#[test]
+fn key_events_carry_the_physical_key_code() {
+    use iced::keyboard::{Event as Key, Location, Modifiers as IcedModifiers, key};
+    let inside = mouse::Cursor::Available(Point::new(100.0, 100.0));
+    let press = |logical: key::Named, code: key::Code| {
+        iced::Event::Keyboard(Key::KeyPressed {
+            key: iced::keyboard::Key::Named(logical),
+            modified_key: iced::keyboard::Key::Named(logical),
+            physical_key: key::Physical::Code(code),
+            location: Location::Standard,
+            modifiers: IcedModifiers::default(),
+            text: None,
+            repeat: false,
+        })
+    };
+    let release = |logical: key::Named, code: key::Code| {
+        iced::Event::Keyboard(Key::KeyReleased {
+            key: iced::keyboard::Key::Named(logical),
+            modified_key: iced::keyboard::Key::Named(logical),
+            physical_key: key::Physical::Code(code),
+            location: Location::Standard,
+            modifiers: IcedModifiers::default(),
+        })
+    };
+    let (events, _) = routed_sequence(
+        &[
+            (
+                iced::Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left)),
+                inside,
+            ),
+            (
+                iced::Event::Mouse(mouse::Event::ButtonReleased(mouse::Button::Left)),
+                inside,
+            ),
+            (press(key::Named::ArrowLeft, key::Code::ArrowLeft), inside),
+            (release(key::Named::ArrowLeft, key::Code::ArrowLeft), inside),
+            (
+                key_press(iced::keyboard::Key::Named(key::Named::ArrowDown)),
+                inside,
+            ),
+        ],
+        false,
+    );
+    let scancodes = events
+        .iter()
+        .filter_map(|event| match event {
+            InputEvent::KeyPressed { scancode, .. } | InputEvent::KeyReleased { scancode, .. } => {
+                Some(*scancode)
+            }
+            _ => None,
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(scancodes, [Some(105), Some(105), None]);
+}

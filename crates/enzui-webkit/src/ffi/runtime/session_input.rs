@@ -261,8 +261,8 @@ impl WebSession {
                     );
                     dispatch_and_unref(target, ev, "scroll");
                 }
-                Ev::KeyPressed { key, .. } => {
-                    let (keycode, keyval) = wpe_key(key);
+                Ev::KeyPressed { key, scancode, .. } => {
+                    let (keycode, keyval) = wpe_key(key, *scancode);
                     let ev = ffi::wpe_event_keyboard_new(
                         ffi::WPE_EVENT_KEYBOARD_KEY_DOWN,
                         target,
@@ -274,8 +274,8 @@ impl WebSession {
                     );
                     dispatch_and_unref(target, ev, "key_down");
                 }
-                Ev::KeyReleased { key, .. } => {
-                    let (keycode, keyval) = wpe_key(key);
+                Ev::KeyReleased { key, scancode, .. } => {
+                    let (keycode, keyval) = wpe_key(key, *scancode);
                     let ev = ffi::wpe_event_keyboard_new(
                         ffi::WPE_EVENT_KEYBOARD_KEY_UP,
                         target,
@@ -421,17 +421,15 @@ fn wpe_button(button: crate::input::PointerButton) -> c_uint {
     }
 }
 
-/// Map a [`KeyCode`](crate::input::KeyCode) to a `(scancode, keysym)` pair for
-/// `wpe_event_keyboard_new`.
+/// Map a [`KeyCode`](crate::input::KeyCode) and the physical key's evdev code
+/// to a `(keycode, keysym)` pair for `wpe_event_keyboard_new`.
 ///
-/// Only the keys the tests exercise are given real scancodes; the rest fall
-/// back to the keysym with a zero scancode, which WebKit still routes by
-/// keyval. This is deliberately small - a full keymap is the engine's job, not
-/// the FFI's.
-fn wpe_key(key: &crate::input::KeyCode) -> (c_uint, c_uint) {
+/// WebKit derives `KeyboardEvent.code` from the keycode and `key`/`keyCode`
+/// from the keysym.
+fn wpe_key(key: &crate::input::KeyCode, scancode: Option<u32>) -> (c_uint, c_uint) {
     use crate::input::KeyCode;
-    match key {
-        KeyCode::Character(s) if s == " " => (ffi::XKB_SCANCODE_SPACE, ffi::XKB_KEY_SPACE),
+    let keyval = match key {
+        KeyCode::Character(s) if s == " " => ffi::XKB_KEY_SPACE,
         KeyCode::Character(s) => {
             // Resolve the first scalar to its canonical XKB keysym.
             //
@@ -443,17 +441,17 @@ fn wpe_key(key: &crate::input::KeyCode) -> (c_uint, c_uint) {
             // a fallback, not a guarantee - a keysym like U+20AC's `0x20AC`
             // collides with the private-use keysym range. Emitting the
             // canonical form is what makes a non-ASCII key correct rather than
-            // accidentally correct. Scancode 0 - WebKit routes by keyval.
+            // accidentally correct.
             let cp = s.chars().next().map(|c| c as u32).unwrap_or(0);
-            let keyval = unicode_to_keysym(cp);
-            (0, keyval as c_uint)
+            unicode_to_keysym(cp) as c_uint
         }
-        KeyCode::Named(named) => (0, named_keysym(*named)),
-    }
+        KeyCode::Named(named) => named_keysym(*named),
+    };
+    (crate::input::xkb_keycode(key, scancode), keyval)
 }
 
 /// Map a routed [`NamedKey`](crate::input::NamedKey) to its canonical XKB
-/// keysym. Scancode is 0 in every case - WebKit routes named keys by keysym.
+/// keysym.
 ///
 /// # Source
 ///
