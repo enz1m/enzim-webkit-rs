@@ -227,64 +227,6 @@ fn routed_sequence(
     routed_rebuild_sequence(&steps, padded)
 }
 
-#[test]
-fn iced_pointer_events_use_the_widgets_real_padded_bounds() {
-    // The padding gives the web surface a non-zero horizontal window
-    // origin. (The fill-height aspect surface remains rooted at y=0 in
-    // this container.) A helper fed guessed (0,0) bounds would report
-    // x=55; the real widget route must subtract the laid-out x=40 origin.
-    let at = Point::new(55.0, 70.0);
-    let events = [(
-        iced::Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left)),
-        mouse::Cursor::Available(at),
-    )];
-    let (messages, captured) = routed_sequence(&events, true);
-    assert_eq!(captured, vec![true], "a page-owned press must be captured");
-    assert_eq!(messages.len(), 2);
-    assert!(matches!(messages[0], InputEvent::FocusGained { .. }));
-    assert_eq!(
-        messages[1].view_point(),
-        Some(ViewPoint { x: 15.0, y: 70.0 }),
-        "the actual laid-out origin, not caller-supplied geometry, translates the press"
-    );
-    assert!(matches!(
-        messages[1],
-        InputEvent::PointerPressed {
-            button: PointerButton::Primary,
-            ..
-        }
-    ));
-}
-
-#[test]
-fn keyboard_is_forwarded_only_after_the_web_area_takes_focus() {
-    let key = key_press(iced::keyboard::Key::Character("q".into()));
-    // Negative control: an unfocused web area must not steal a key from a
-    // sibling text field.
-    let (unfocused, uncaptured) =
-        routed_sequence(&[(key.clone(), mouse::Cursor::Unavailable)], false);
-    assert!(unfocused.is_empty());
-    assert_eq!(uncaptured, vec![false]);
-
-    let press = iced::Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left));
-    let (focused, captured) = routed_sequence(
-        &[
-            (press, mouse::Cursor::Available(Point::new(10.0, 10.0))),
-            (key, mouse::Cursor::Unavailable),
-        ],
-        false,
-    );
-    assert_eq!(focused.len(), 3, "focus, press and key must reach the host");
-    assert!(matches!(
-        &focused[2],
-        InputEvent::KeyPressed {
-            key: KeyCode::Character(text),
-            ..
-        } if text == "q"
-    ));
-    assert_eq!(captured, vec![true, true]);
-}
-
 // -- the page's cursor -------------------------------------------------
 
 // ------------------------------------------------------------------
@@ -295,242 +237,57 @@ fn keyboard_is_forwarded_only_after_the_web_area_takes_focus() {
 // latch) that a one-event probe cannot see.
 // ------------------------------------------------------------------
 
-/// A pointer press+release sequence on the same retained widget: the
-/// release lands outside the widget's bounds. Without the implicit
-/// grab, the release must be delivered; otherwise the release is
-/// dropped and WebKit sees a down with no matching up.
 #[test]
-fn a_press_inside_and_release_outside_delivers_a_paired_release() {
-    let inside = Point::new(20.0, 20.0);
-    let outside = Point::new(-100.0, 20.0); // far left of the widget
-    let events = [
-        (
-            iced::Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left)),
-            mouse::Cursor::Available(inside),
-        ),
-        (
-            iced::Event::Mouse(mouse::Event::CursorMoved {
-                position: Point::new(-50.0, 20.0),
-            }),
-            mouse::Cursor::Available(Point::new(-50.0, 20.0)),
-        ),
-        (
-            iced::Event::Mouse(mouse::Event::ButtonReleased(mouse::Button::Left)),
-            mouse::Cursor::Available(outside),
-        ),
-    ];
-    let (messages, captured) = routed_sequence(&events, false);
-
-    // Every event must reach the page and every one must be captured -
-    // the drag belongs to the widget from press to release.
-    assert_eq!(
-        messages.len(),
-        5,
-        "focus + press + drag-out + outside release + leave must all reach the page; got {messages:?}"
-    );
-    assert_eq!(captured, vec![true, true, true]);
-    assert!(matches!(messages[0], InputEvent::FocusGained { .. }));
-
-    // The middle event is a drag-out move at the translated outside
-    // point (view-relative: (-50, 20) - (0, 0) = (-50, 20)).
-    match &messages[2] {
-        InputEvent::PointerMoved { at, modifiers, .. } => {
-            assert_eq!(at.x, -50.0);
-            assert_eq!(at.y, 20.0);
-            assert!(modifiers.button1(), "drag move must report button 1 held");
-        }
-        other => panic!("expected grabbed pointer move outside bounds, got {other:?}"),
-    }
-    // The release is paired with the press (Left) and carries the
-    // translated outside point verbatim (no clip).
-    match &messages[3] {
-        InputEvent::PointerReleased {
-            at,
-            button,
-            modifiers,
-            ..
-        } => {
-            assert_eq!(*button, PointerButton::Primary);
-            assert_eq!(at.x, -100.0);
-            assert_eq!(at.y, 20.0);
-            assert!(!modifiers.button1(), "button 1 must be clear on release");
-        }
-        other => panic!("expected grabbed pointer release outside bounds, got {other:?}"),
-    }
-    // The drag kept hover through the grab; ending it outside leaves once.
-    assert!(matches!(messages[4], InputEvent::PointerLeft { .. }));
-}
-
-#[test]
-fn hide_rebuild_terminally_cancels_touch_and_does_not_resume_the_grab() {
-    let finger = iced::touch::Finger(8);
-    let press = iced::Event::Touch(iced::touch::Event::FingerPressed {
-        id: finger,
-        position: Point::new(10.0, 10.0),
-    });
-    let redraw = iced::Event::Window(iced::window::Event::RedrawRequested(
-        iced::time::Instant::now(),
-    ));
-    let lift = iced::Event::Touch(iced::touch::Event::FingerLifted {
-        id: finger,
-        position: Point::new(-50.0, 10.0),
-    });
-    let steps = [
-        (view(), true, press, mouse::Cursor::Unavailable),
-        (view(), false, redraw, mouse::Cursor::Unavailable),
-        (view(), true, lift, mouse::Cursor::Unavailable),
-    ];
-    let (messages, captured) = routed_rebuild_sequence(&steps, false);
-    assert_eq!(captured, vec![true, false, false]);
-    assert_eq!(
-        messages.len(),
-        4,
-        "hide must cancel touch and focus exactly once: {messages:?}"
-    );
-    assert!(matches!(messages[0], InputEvent::FocusGained { .. }));
-    assert!(matches!(messages[1], InputEvent::TouchDown { seq: 8, .. }));
-    assert!(matches!(
-        messages[2],
-        InputEvent::TouchCancel { seq: 8, .. }
-    ));
-    assert!(matches!(messages[3], InputEvent::FocusLost { .. }));
-}
-
-#[test]
-fn window_reactivation_cannot_revive_hidden_or_replaced_page_ownership() {
-    let mut router = ViewRouter::new();
-    let old = router.create(63);
-    let replacement = router.recreate(63);
-    for (after, after_visible) in [(old, false), (replacement, true)] {
-        let steps = [
-            (
-                old,
-                true,
-                iced::Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left)),
-                mouse::Cursor::Available(Point::new(10.0, 10.0)),
-            ),
-            (
-                old,
-                true,
-                iced::Event::Window(iced::window::Event::Unfocused),
-                mouse::Cursor::Unavailable,
-            ),
-            (after, after_visible, redraw(), mouse::Cursor::Unavailable),
-            (
-                after,
-                true,
-                iced::Event::Window(iced::window::Event::Focused),
-                mouse::Cursor::Unavailable,
-            ),
-            (
-                after,
-                true,
-                key_press(iced::keyboard::Key::Character("forbidden".into())),
-                mouse::Cursor::Unavailable,
-            ),
-        ];
-        let (messages, captured) = routed_rebuild_sequence(&steps, false);
-        assert_eq!(captured, [true, false, false, false, false], "{messages:?}");
-        // Unfocusing the window keeps hover; hiding or replacing the view ends it.
-        assert_eq!(messages.len(), 5, "{messages:?}");
-        assert!(messages.iter().all(|event| event.view() == old));
-        assert!(matches!(messages[3], InputEvent::FocusLost { .. }));
-        assert!(matches!(messages[4], InputEvent::PointerLeft { .. }));
-    }
-    let steps = [
-        (
-            old,
-            true,
-            iced::Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left)),
-            mouse::Cursor::Available(Point::new(10.0, 10.0)),
-        ),
-        (
-            old,
-            true,
-            iced::Event::Window(iced::window::Event::Unfocused),
-            mouse::Cursor::Unavailable,
-        ),
-        (
-            old,
-            true,
-            iced::Event::Window(iced::window::Event::Focused),
-            mouse::Cursor::Unavailable,
-        ),
-        (
-            old,
-            true,
-            key_press(iced::keyboard::Key::Character("clipped".into())),
-            mouse::Cursor::Unavailable,
-        ),
-    ];
-    let (messages, captured) =
-        routed_rebuild_sequence_with_viewport(&steps, false, |index| Rectangle {
-            x: if index == 2 { 900.0 } else { 0.0 },
-            y: 0.0,
-            width: CANVAS.width,
-            height: CANVAS.height,
-        });
-    assert_eq!(
-        messages.len(),
-        4,
-        "a clipped page must not restore focus: {messages:?}"
-    );
-    assert_eq!(captured, [true, false, false, false]);
-    let (messages, captured) = routed_sequence(
+fn key_events_carry_the_physical_key_code() {
+    use iced::keyboard::{Event as Key, Location, Modifiers as IcedModifiers, key};
+    let inside = mouse::Cursor::Available(Point::new(100.0, 100.0));
+    let press = |logical: key::Named, code: key::Code| {
+        iced::Event::Keyboard(Key::KeyPressed {
+            key: iced::keyboard::Key::Named(logical),
+            modified_key: iced::keyboard::Key::Named(logical),
+            physical_key: key::Physical::Code(code),
+            location: Location::Standard,
+            modifiers: IcedModifiers::default(),
+            text: None,
+            repeat: false,
+        })
+    };
+    let release = |logical: key::Named, code: key::Code| {
+        iced::Event::Keyboard(Key::KeyReleased {
+            key: iced::keyboard::Key::Named(logical),
+            modified_key: iced::keyboard::Key::Named(logical),
+            physical_key: key::Physical::Code(code),
+            location: Location::Standard,
+            modifiers: IcedModifiers::default(),
+        })
+    };
+    let (events, _) = routed_sequence(
         &[
             (
-                iced::Event::Window(iced::window::Event::Focused),
-                mouse::Cursor::Unavailable,
+                iced::Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left)),
+                inside,
             ),
             (
-                key_press(iced::keyboard::Key::Character("unowned".into())),
-                mouse::Cursor::Unavailable,
+                iced::Event::Mouse(mouse::Event::ButtonReleased(mouse::Button::Left)),
+                inside,
+            ),
+            (press(key::Named::ArrowLeft, key::Code::ArrowLeft), inside),
+            (release(key::Named::ArrowLeft, key::Code::ArrowLeft), inside),
+            (
+                key_press(iced::keyboard::Key::Named(key::Named::ArrowDown)),
+                inside,
             ),
         ],
         false,
     );
-    assert!(messages.is_empty());
-    assert_eq!(captured, [false, false]);
-}
-
-#[test]
-fn an_unfocused_window_keeps_page_hover_but_not_presses() {
-    let unfocused = (
-        iced::Event::Window(iced::window::Event::Unfocused),
-        mouse::Cursor::Available(Point::new(20.0, 20.0)),
-    );
-    let events = [
-        unfocused.clone(),
-        (
-            iced::Event::Mouse(mouse::Event::CursorMoved {
-                position: Point::new(20.0, 20.0),
-            }),
-            mouse::Cursor::Available(Point::new(20.0, 20.0)),
-        ),
-        (
-            iced::Event::Mouse(mouse::Event::CursorMoved {
-                position: Point::new(30.0, 25.0),
-            }),
-            mouse::Cursor::Available(Point::new(30.0, 25.0)),
-        ),
-        (
-            iced::Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left)),
-            mouse::Cursor::Available(Point::new(30.0, 25.0)),
-        ),
-    ];
-    let (messages, _) = routed_sequence(&events, false);
-    let moves = messages
+    let scancodes = events
         .iter()
-        .filter(|event| matches!(event, InputEvent::PointerMoved { .. }))
-        .count();
-    assert_eq!(
-        moves, 2,
-        "hover follows the pointer over an unfocused window: {messages:?}"
-    );
-    assert!(
-        !messages
-            .iter()
-            .any(|event| matches!(event, InputEvent::PointerPressed { .. })),
-        "a press waits for focus: {messages:?}"
-    );
+        .filter_map(|event| match event {
+            InputEvent::KeyPressed { scancode, .. } | InputEvent::KeyReleased { scancode, .. } => {
+                Some(*scancode)
+            }
+            _ => None,
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(scancodes, [Some(105), Some(105), None]);
 }

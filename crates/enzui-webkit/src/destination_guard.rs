@@ -19,6 +19,7 @@ use enzui_security::loopback_proxy::{LoopbackProxyCapability, PROXY_AUTHENTICATE
 
 mod connect_race;
 mod datagrams;
+mod desktop;
 mod recent_resolver;
 mod seam_budget;
 mod system_resolver;
@@ -97,6 +98,11 @@ impl Resolver for SystemResolver {
 /// Connection seam, so a gate can observe the exact address the guard decided
 /// to connect to without the test needing a public host to be reachable.
 pub trait Connector: Send + Sync {
+    /// Whether this connector uses the desktop's per-origin proxy selection.
+    fn desktop_proxy(&self) -> bool {
+        false
+    }
+
     /// Connect to `addr` within `timeout`.
     ///
     /// # Errors
@@ -149,6 +155,11 @@ pub trait Connector: Send + Sync {
 pub struct TcpConnector;
 
 impl Connector for TcpConnector {
+    fn desktop_proxy(&self) -> bool {
+        std::env::var("GIO_USE_PROXY_RESOLVER").as_deref() == Ok("portal")
+            || std::env::var("FLATPAK_ID").as_deref() == Ok("dev.enzim.Browser")
+    }
+
     fn connect_datagram(&self, addr: SocketAddr) -> std::io::Result<std::net::UdpSocket> {
         datagrams::connect(addr)
     }
@@ -1127,6 +1138,31 @@ fn serve_connection(
 
     // Stage 3: connect to the address that was judged. Nothing re-resolves.
     let candidates = connect_race::candidates(&resolved);
+    let mut connector = shared.connector.clone();
+    if connector.desktop_proxy() {
+        let scheme = if request.default_port == 443 || request.datagram {
+            "https"
+        } else {
+            "http"
+        };
+        let host = safe.host();
+        let host = if host.contains(':') {
+            format!("[{host}]")
+        } else {
+            host.to_owned()
+        };
+        let origin = format!("{scheme}://{host}:{port}/");
+        match shared.call_seam_bounded(shared.seam_call_timeout, move || desktop::lookup(&origin)) {
+            Ok(Some(None)) => {}
+            Ok(Some(Some(proxy))) if !request.datagram => {
+                connector = Arc::new(upstream::UpstreamConnector { proxy });
+            }
+            _ => {
+                respond(&mut client, 502, "desktop-proxy-unavailable");
+                return;
+            }
+        }
+    }
     if request.datagram {
         datagrams::serve(
             client,
@@ -1147,7 +1183,6 @@ fn serve_connection(
     }
     let checked_candidates = candidates.clone();
     let accounting = Arc::clone(shared);
-    let connector = shared.connector.clone();
     let connect_started = std::time::Instant::now();
     let connection = match shared.call_seam_bounded(shared.seam_call_timeout, move || {
         connector.connect_candidates(&candidates, UPSTREAM_CONNECT_TIMEOUT, &mut || {

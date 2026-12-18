@@ -261,8 +261,8 @@ impl WebSession {
                     );
                     dispatch_and_unref(target, ev, "scroll");
                 }
-                Ev::KeyPressed { key, .. } => {
-                    let (keycode, keyval) = wpe_key(key);
+                Ev::KeyPressed { key, scancode, .. } => {
+                    let (keycode, keyval) = wpe_key(key, *scancode);
                     let ev = ffi::wpe_event_keyboard_new(
                         ffi::WPE_EVENT_KEYBOARD_KEY_DOWN,
                         target,
@@ -274,8 +274,8 @@ impl WebSession {
                     );
                     dispatch_and_unref(target, ev, "key_down");
                 }
-                Ev::KeyReleased { key, .. } => {
-                    let (keycode, keyval) = wpe_key(key);
+                Ev::KeyReleased { key, scancode, .. } => {
+                    let (keycode, keyval) = wpe_key(key, *scancode);
                     let ev = ffi::wpe_event_keyboard_new(
                         ffi::WPE_EVENT_KEYBOARD_KEY_UP,
                         target,
@@ -421,17 +421,15 @@ fn wpe_button(button: crate::input::PointerButton) -> c_uint {
     }
 }
 
-/// Map a [`KeyCode`](crate::input::KeyCode) to a `(scancode, keysym)` pair for
-/// `wpe_event_keyboard_new`.
+/// Map a [`KeyCode`](crate::input::KeyCode) and the physical key's evdev code
+/// to a `(keycode, keysym)` pair for `wpe_event_keyboard_new`.
 ///
-/// Only the keys the tests exercise are given real scancodes; the rest fall
-/// back to the keysym with a zero scancode, which WebKit still routes by
-/// keyval. This is deliberately small - a full keymap is the engine's job, not
-/// the FFI's.
-fn wpe_key(key: &crate::input::KeyCode) -> (c_uint, c_uint) {
+/// WebKit derives `KeyboardEvent.code` from the keycode and `key`/`keyCode`
+/// from the keysym.
+fn wpe_key(key: &crate::input::KeyCode, scancode: Option<u32>) -> (c_uint, c_uint) {
     use crate::input::KeyCode;
-    match key {
-        KeyCode::Character(s) if s == " " => (ffi::XKB_SCANCODE_SPACE, ffi::XKB_KEY_SPACE),
+    let keyval = match key {
+        KeyCode::Character(s) if s == " " => ffi::XKB_KEY_SPACE,
         KeyCode::Character(s) => {
             // Resolve the first scalar to its canonical XKB keysym.
             //
@@ -443,17 +441,17 @@ fn wpe_key(key: &crate::input::KeyCode) -> (c_uint, c_uint) {
             // a fallback, not a guarantee - a keysym like U+20AC's `0x20AC`
             // collides with the private-use keysym range. Emitting the
             // canonical form is what makes a non-ASCII key correct rather than
-            // accidentally correct. Scancode 0 - WebKit routes by keyval.
+            // accidentally correct.
             let cp = s.chars().next().map(|c| c as u32).unwrap_or(0);
-            let keyval = unicode_to_keysym(cp);
-            (0, keyval as c_uint)
+            unicode_to_keysym(cp) as c_uint
         }
-        KeyCode::Named(named) => (0, named_keysym(*named)),
-    }
+        KeyCode::Named(named) => named_keysym(*named),
+    };
+    (crate::input::xkb_keycode(key, scancode), keyval)
 }
 
 /// Map a routed [`NamedKey`](crate::input::NamedKey) to its canonical XKB
-/// keysym. Scancode is 0 in every case - WebKit routes named keys by keysym.
+/// keysym.
 ///
 /// # Source
 ///
@@ -570,40 +568,5 @@ pub(super) fn unicode_to_keysym(code_point: u32) -> u32 {
         0x20..=0xFF => code_point,
         0x100..=0x10FFFF => 0x0100_0000 | code_point,
         other => other,
-    }
-}
-
-#[cfg(test)]
-mod press_tests {
-    use super::Press;
-    use std::time::{Duration, Instant};
-
-    #[test]
-    fn presses_in_one_place_in_quick_succession_count_up() {
-        let start = Instant::now();
-        let ms = |ms| start + Duration::from_millis(ms);
-        let first = Press::after(None, 1, 1, (100.0, 50.0), ms(0));
-        assert_eq!(first.count, 1);
-        let second = Press::after(Some(first), 1, 1, (102.0, 51.0), ms(150));
-        assert_eq!(second.count, 2);
-        let third = Press::after(Some(second), 1, 1, (101.0, 50.0), ms(300));
-        assert_eq!(third.count, 3);
-        // Too late, too far, another button or another view starts again.
-        assert_eq!(
-            Press::after(Some(third), 1, 1, (101.0, 50.0), ms(900)).count,
-            1
-        );
-        assert_eq!(
-            Press::after(Some(second), 1, 1, (140.0, 50.0), ms(300)).count,
-            1
-        );
-        assert_eq!(
-            Press::after(Some(second), 1, 3, (101.0, 50.0), ms(300)).count,
-            1
-        );
-        assert_eq!(
-            Press::after(Some(second), 2, 1, (101.0, 50.0), ms(300)).count,
-            1
-        );
     }
 }

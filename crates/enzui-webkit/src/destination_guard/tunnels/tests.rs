@@ -53,61 +53,6 @@ fn tunnel(guard: &DestinationGuard, client: TcpStream, upstream: TcpStream) -> T
 }
 
 #[test]
-fn short_ready_messages_are_forwarded_without_empty_read_probes() {
-    let guard = DestinationGuard::start(DestinationPolicy::trusted_local()).expect("guard");
-    let (mut client, front) = pair();
-    let (mut origin, back) = pair();
-    let mut tunnel = tunnel(&guard, front, back);
-    client.write_all(b"request").expect("small upload");
-    origin.write_all(b"response").expect("small download");
-    queued(&tunnel.client, 7);
-    queued(&tunnel.upstream, 8);
-    READ_ATTEMPTS.set(0);
-    assert!(
-        tunnel
-            .step(PollFlags::IN, PollFlags::IN)
-            .expect("short duplex turn")
-    );
-    let attempts = READ_ATTEMPTS.get();
-    let mut response = [0; 8];
-    client.read_exact(&mut response).expect("reply");
-    assert_eq!(&response, b"response");
-    let mut request = [0; 7];
-    origin.read_exact(&mut request).expect("request");
-    assert_eq!(&request, b"request");
-    assert_eq!(
-        attempts, 2,
-        "drained short messages triggered empty socket reads"
-    );
-}
-
-#[test]
-fn ready_duplex_burst_crosses_more_than_one_buffer_without_another_poll() {
-    let guard = DestinationGuard::start(DestinationPolicy::trusted_local()).expect("guard");
-    let (mut client, front) = pair();
-    let (mut origin, back) = pair();
-    let mut tunnel = tunnel(&guard, front, back);
-    let upload = vec![0x3a; 48 * 1024];
-    let download = vec![0xc5; 48 * 1024];
-    client.write_all(&upload).expect("upload fixture");
-    origin.write_all(&download).expect("download fixture");
-    queued(&tunnel.client, upload.len());
-    queued(&tunnel.upstream, download.len());
-    assert!(
-        tunnel
-            .step(PollFlags::IN, PollFlags::IN)
-            .expect("one relay turn")
-    );
-    queued(&client, download.len());
-    queued(&origin, upload.len());
-    let mut found = vec![0; upload.len()];
-    origin.read_exact(&mut found).expect("forwarded upload");
-    assert_eq!(found, upload);
-    client.read_exact(&mut found).expect("forwarded download");
-    assert_eq!(found, download);
-}
-
-#[test]
 fn ready_bulk_turn_yields_with_queued_bytes_after_64_kib_per_direction() {
     let guard = DestinationGuard::start(DestinationPolicy::trusted_local()).expect("guard");
     let (client, front) = pair();

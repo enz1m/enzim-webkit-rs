@@ -419,11 +419,13 @@ impl WebSession {
             InputEvent::KeyPressed {
                 view,
                 key: KeyCode::Character(letter.to_owned()),
+                scancode: None,
                 modifiers: Modifiers::CTRL,
             },
             InputEvent::KeyReleased {
                 view,
                 key: KeyCode::Character(letter.to_owned()),
+                scancode: None,
                 modifiers: Modifiers::CTRL,
             },
         ];

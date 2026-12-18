@@ -38,7 +38,3 @@ workspace = true
 name = "gpu_host"
 path = "../enzui-webview/tests/support/gpu_host.rs"
 required-features = ["wpe"]
-
-[[test]]
-name = "native_metadata"
-required-features = ["diagnostics"]

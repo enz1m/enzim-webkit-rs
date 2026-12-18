@@ -127,7 +127,7 @@ impl RetainedFrameHandle {
                 return kept.handle.clone();
             }
             // While a page scrolls or animates every frame is new: a sample of its rows tells
-            // so at once, where hashing every pixel cost milliseconds a frame on a phone
+            // so at once, where hashing every pixel costs milliseconds a frame on a slow CPU
             let s = sample_digest(frame.pixels(), frame.width());
             sample = Some(s);
             if kept.sample == s {
@@ -818,12 +818,14 @@ impl<'a, Message> EnzWebView<'a, Message> {
             InputEvent::KeyPressed {
                 view: self.view,
                 key,
+                scancode: None,
                 modifiers,
             }
         } else {
             InputEvent::KeyReleased {
                 view: self.view,
                 key,
+                scancode: None,
                 modifiers,
             }
         })

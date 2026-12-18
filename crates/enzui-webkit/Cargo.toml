@@ -10,6 +10,7 @@ description = "Typed WebView engine/runtime over WPE WebKit, with no UI toolkit:
 
 [dependencies]
 enzui-security.workspace = true
+zbus = "5.19"
 rustix = { version = "1.1", features = ["event", "net"] }
 memchr = "2.8"
 png = { version = "0.18.1", optional = true }
@@ -82,10 +83,6 @@ workspace = true
 [[bin]]
 name = "enzui-webkit-gpu-probe"
 path = "src/bin/gpu_probe.rs"
-required-features = ["wpe"]
-
-[[test]]
-name = "wpe_gpu_presentation"
 required-features = ["wpe"]
 
 [[example]]

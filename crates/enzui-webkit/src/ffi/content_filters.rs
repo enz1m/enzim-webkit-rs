@@ -109,6 +109,7 @@ pub struct ContentFilterStore {
     raw: *mut FilterStore,
     cache: PathBuf,
     limiter: NativeTaskLimiter,
+    readonly: bool,
     _owner: PhantomData<Rc<()>>,
 }
 
@@ -143,24 +144,59 @@ impl ContentFilterStore {
         )
         .map_err(|e| NativeTaskError::Native(e.to_string()))?;
         let cache = provision.paths().cache.clone();
+        let store = Self::open(cache, false)?;
+        let _ = provision.commit();
+        Ok(store)
+    }
+
+    /// Open an existing read-only directory of precompiled content-filter bytecode.
+    ///
+    /// # Errors
+    /// Refuses non-absolute, symlinked, missing or invalid paths, a wrong native
+    /// thread, or failure to construct the native store.
+    pub fn open_readonly(directory: impl AsRef<Path>) -> Result<Self, NativeTaskError> {
+        crate::ffi::threading::claim().map_err(|_| NativeTaskError::WrongThread)?;
+        let directory = directory.as_ref();
+        if !directory.is_absolute()
+            || directory
+                .components()
+                .any(|c| matches!(c, Component::ParentDir))
+        {
+            return Err(NativeTaskError::InvalidInput(
+                "read-only filter store requires an absolute path without parent components",
+            ));
+        }
+        for ancestor in directory.ancestors() {
+            let metadata = std::fs::symlink_metadata(ancestor)
+                .map_err(|e| NativeTaskError::Native(e.to_string()))?;
+            if metadata.file_type().is_symlink() || !metadata.is_dir() {
+                return Err(NativeTaskError::InvalidInput(
+                    "read-only filter store must be an unredirected directory",
+                ));
+            }
+        }
+        Self::open(directory.to_path_buf(), true)
+    }
+
+    fn open(cache: PathBuf, readonly: bool) -> Result<Self, NativeTaskError> {
         let path = CString::new(
             cache
                 .to_str()
                 .ok_or(NativeTaskError::InvalidInput("cache path must be UTF-8"))?,
         )
         .map_err(|_| NativeTaskError::InvalidInput("cache path contains NUL"))?;
-        // SAFETY: the validated private path is NUL-terminated and copied by construction.
+        // SAFETY: the validated directory path is NUL-terminated and copied by construction.
         let raw = unsafe { webkit_user_content_filter_store_new(path.as_ptr()) };
         if raw.is_null() {
             return Err(NativeTaskError::Native(
                 "native filter store unavailable".into(),
             ));
         }
-        let _ = provision.commit();
         Ok(Self {
             raw,
             cache,
             limiter: NativeTaskLimiter::new(2),
+            readonly,
             _owner: PhantomData,
         })
     }
@@ -213,6 +249,11 @@ impl ContentFilterStore {
         json: &str,
         timeout: Duration,
     ) -> Result<NativeTask<CompiledContentFilter>, NativeTaskError> {
+        if self.readonly {
+            return Err(NativeTaskError::InvalidInput(
+                "cannot compile into a read-only filter store",
+            ));
+        }
         let id = Self::identifier_for(json)?;
         let native_id = CString::new(id.as_str()).expect("validated filter identity");
         let (task, token) = NativeTask::start(&self.limiter, timeout)?;

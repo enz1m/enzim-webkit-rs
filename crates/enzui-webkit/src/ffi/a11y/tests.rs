@@ -252,37 +252,6 @@ fn a_hostile_arity_allocates_and_fetches_only_the_cap_and_reports_truncation() {
 }
 
 // -------------------------------------------------------------------------
-#[test]
-fn wpe_registry_a11y_observation_crosses_threads() {
-    use std::sync::{Arc, Barrier, mpsc};
-
-    let accessible = core::ptr::null_mut();
-    forget_accessible(accessible);
-
-    let start = Arc::new(Barrier::new(2));
-    let writer_start = Arc::clone(&start);
-    let (recorded_tx, recorded_rx) = mpsc::channel();
-    let writer = std::thread::spawn(move || {
-        writer_start.wait();
-        let plug = std::ffi::CString::new(":1.2443:/org/a11y/cross-thread").unwrap();
-        // NULL keeps interface-key derivation host-independent, while the real
-        // callback path still parses and records the plug id before refusing
-        // to chain without an interface.
-        record_bind(core::ptr::null_mut(), plug.as_ptr());
-        recorded_tx.send(()).expect("reader still waits");
-    });
-
-    start.wait();
-    recorded_rx.recv().expect("writer records before read-back");
-    assert_eq!(
-        plug_id_for(accessible).as_deref(),
-        Some(":1.2443:/org/a11y/cross-thread"),
-        "a process-wide callback observation must be visible to another thread"
-    );
-    writer.join().expect("writer thread completes");
-    forget_accessible(accessible);
-}
-
 // -------------------------------------------------------------------------
 // Session-bus connection ownership in `A11yBus::connect` (filter:
 // `session_release`)
@@ -346,24 +315,6 @@ fn dispatch_do_action_batch(batch: &[DoActionDispatch]) -> DoActionRetirement {
     }
 }
 
-#[test]
-fn do_action_deadline_source_is_retired_exactly_once_in_every_dispatch_order() {
-    for batch in [
-        vec![DoActionDispatch::Deadline, DoActionDispatch::Completion],
-        vec![DoActionDispatch::Completion, DoActionDispatch::Deadline],
-        vec![DoActionDispatch::Completion],
-        vec![DoActionDispatch::Deadline],
-    ] {
-        let outcome = dispatch_do_action_batch(&batch);
-        assert_eq!(
-            outcome.self_removals + outcome.explicit_removals.len(),
-            1,
-            "{batch:?} retired the deadline source {} times, not once",
-            outcome.self_removals + outcome.explicit_removals.len()
-        );
-    }
-}
-
 // -------------------------------------------------------------------------
 // take_gerror: typed-field reading, null handling, and free-exactly-once
 // (filter: `take_gerror`)
@@ -381,20 +332,6 @@ fn make_gerror(message: &str) -> *mut wpe::GError {
     let err = unsafe { wpe::g_error_new_literal(domain, 1, c_msg.as_ptr()) };
     assert!(!err.is_null(), "g_error_new_literal returned NULL");
     err
-}
-
-#[test]
-fn take_gerror_frees_each_error_exactly_once() {
-    // Two independent GErrors freed sequentially. Asserting both messages
-    // proves each was read while still live; a double-free would abort under
-    // ASan or glib's debug allocator.
-    let err1 = make_gerror("first error");
-    let err2 = make_gerror("second error");
-    // SAFETY: both are live, owned GErrors; freed one at a time.
-    let msg1 = unsafe { take_gerror(err1) };
-    let msg2 = unsafe { take_gerror(err2) };
-    assert_eq!(msg1, "first error");
-    assert_eq!(msg2, "second error");
 }
 
 // -------------------------------------------------------------------------

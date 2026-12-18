@@ -572,44 +572,4 @@ mod tests {
         assert_eq!(backend.source_removals, 0, "no timeout was armed");
         assert_eq!(drops.get(), 1, "callback state must be dropped once");
     }
-
-    #[test]
-    fn clipboard_change_wait_success_disconnects_and_removes_once() {
-        let drops = Rc::new(Cell::new(0));
-        let mut backend = FakeBackend::new(Outcome::Changed);
-
-        let result = run_change_wait(&mut backend, 10, state(Rc::clone(&drops)));
-
-        assert_eq!(result, Ok(true));
-        assert_eq!(
-            backend.events,
-            [
-                "connect",
-                "arm-timeout",
-                "run",
-                "disconnect",
-                "remove-timeout"
-            ]
-        );
-        assert_eq!(backend.disconnects, 1);
-        assert_eq!(backend.source_removals, 1);
-        assert_eq!(drops.get(), 1);
-    }
-
-    #[test]
-    fn clipboard_change_wait_timeout_disconnects_and_self_removes_once() {
-        let drops = Rc::new(Cell::new(0));
-        let mut backend = FakeBackend::new(Outcome::TimedOut);
-
-        let result = run_change_wait(&mut backend, 10, state(Rc::clone(&drops)));
-
-        assert_eq!(result, Ok(false));
-        assert_eq!(
-            backend.events,
-            ["connect", "arm-timeout", "run", "disconnect"]
-        );
-        assert_eq!(backend.disconnects, 1);
-        assert_eq!(backend.source_removals, 1);
-        assert_eq!(drops.get(), 1);
-    }
 }

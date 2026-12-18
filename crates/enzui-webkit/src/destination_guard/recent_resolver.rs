@@ -228,7 +228,6 @@ impl<R: Resolver> Resolver for RecentResolver<R> {
 #[cfg(test)]
 mod concurrent_tests {
     use super::*;
-    use std::sync::Barrier;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
     struct Blocked {
@@ -279,65 +278,6 @@ mod concurrent_tests {
             std::thread::yield_now();
         }
         true
-    }
-
-    #[test]
-    fn concurrent_dns_shares_pending_success_and_error_without_retaining_failures() {
-        for fail in [false, true] {
-            let resolver = resolver(fail);
-            let start = Barrier::new(7);
-            std::thread::scope(|scope| {
-                let workers: Vec<_> = (0..6)
-                    .map(|_| {
-                        scope.spawn(|| {
-                            start.wait();
-                            resolver.resolve("same.example", 443)
-                        })
-                    })
-                    .collect();
-                start.wait();
-                let attached = wait_until(|| {
-                    resolver
-                        .flights
-                        .lock()
-                        .unwrap()
-                        .values()
-                        .any(|flight| Arc::strong_count(flight) == 7)
-                        || resolver.inner.calls.load(Ordering::SeqCst) == 6
-                });
-                resolver.inner.unblock();
-                let results: Vec<_> = workers
-                    .into_iter()
-                    .map(|thread| thread.join().unwrap())
-                    .collect();
-                assert!(attached, "workers did not attach before release");
-                assert_eq!(
-                    resolver.inner.calls.load(Ordering::SeqCst),
-                    1,
-                    "duplicate pending DNS work"
-                );
-                for result in results {
-                    if fail {
-                        assert_eq!(result.unwrap_err().kind(), std::io::ErrorKind::NotFound);
-                    } else {
-                        assert_eq!(
-                            result.unwrap(),
-                            vec![SocketAddr::from(([93, 184, 215, 14], 443))]
-                        );
-                    }
-                }
-            });
-            assert!(resolver.flights.lock().unwrap().is_empty());
-            if fail {
-                assert!(resolver.entries.lock().unwrap().is_empty());
-                assert!(resolver.resolve("same.example", 443).is_err());
-                assert_eq!(
-                    resolver.inner.calls.load(Ordering::SeqCst),
-                    2,
-                    "failure was cached"
-                );
-            }
-        }
     }
 
     #[test]

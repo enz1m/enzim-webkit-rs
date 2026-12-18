@@ -401,6 +401,96 @@ pub enum KeyCode {
     Named(NamedKey),
 }
 
+/// The XKB keycode (evdev code + 8) WebKit reads as `KeyboardEvent.code`.
+///
+/// `scancode` is the physical key's evdev code from the toolkit. Without one,
+/// as for synthesized chords, the key's US-layout position is used; an unknown
+/// key gets 0, which pages see as `Unidentified`.
+#[must_use]
+pub fn xkb_keycode(key: &KeyCode, scancode: Option<u32>) -> u32 {
+    scancode
+        .or_else(|| default_evdev_code(key))
+        .and_then(|code| code.checked_add(8))
+        .unwrap_or(0)
+}
+
+/// The evdev code of a key at its US-layout position, for events that carry
+/// no physical key.
+fn default_evdev_code(key: &KeyCode) -> Option<u32> {
+    use NamedKey as N;
+    const LETTERS: [u32; 26] = [
+        30, 48, 46, 32, 18, 33, 34, 35, 23, 36, 37, 38, 50, 49, 24, 25, 16, 19, 31, 20, 22, 47, 17,
+        45, 21, 44,
+    ];
+    match key {
+        KeyCode::Character(s) => {
+            let mut chars = s.chars();
+            let c = chars.next()?.to_ascii_lowercase();
+            if chars.next().is_some() {
+                return None;
+            }
+            Some(match c {
+                'a'..='z' => LETTERS[(c as u8 - b'a') as usize],
+                '1'..='9' => c as u32 - '1' as u32 + 2,
+                '0' => 11,
+                ' ' => 57,
+                '-' => 12,
+                '=' => 13,
+                '[' => 26,
+                ']' => 27,
+                ';' => 39,
+                '\'' => 40,
+                '`' => 41,
+                '\\' => 43,
+                ',' => 51,
+                '.' => 52,
+                '/' => 53,
+                _ => return None,
+            })
+        }
+        KeyCode::Named(named) => Some(match named {
+            N::Escape => 1,
+            N::Backspace => 14,
+            N::Tab => 15,
+            N::Enter => 28,
+            N::Control => 29,
+            N::Shift => 42,
+            N::Alt => 56,
+            N::Space => 57,
+            N::CapsLock => 58,
+            N::NumLock => 69,
+            N::ScrollLock => 70,
+            N::AltGraph => 100,
+            N::Home => 102,
+            N::ArrowUp => 103,
+            N::PageUp => 104,
+            N::ArrowLeft => 105,
+            N::ArrowRight => 106,
+            N::End => 107,
+            N::ArrowDown => 108,
+            N::PageDown => 109,
+            N::Insert => 110,
+            N::Delete => 111,
+            N::Pause => 119,
+            N::Meta | N::Super => 125,
+            N::ContextMenu => 127,
+            N::F1 => 59,
+            N::F2 => 60,
+            N::F3 => 61,
+            N::F4 => 62,
+            N::F5 => 63,
+            N::F6 => 64,
+            N::F7 => 65,
+            N::F8 => 66,
+            N::F9 => 67,
+            N::F10 => 68,
+            N::F11 => 87,
+            N::F12 => 88,
+            _ => return None,
+        }),
+    }
+}
+
 impl core::fmt::Debug for KeyCode {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
@@ -799,6 +889,9 @@ pub enum InputEvent {
         view: ViewId,
         /// The key identity.
         key: KeyCode,
+        /// Linux evdev code of the physical key, when the toolkit reported
+        /// one. Pages read it as `KeyboardEvent.code`.
+        scancode: Option<u32>,
         /// Modifiers held while the key was pressed. A bare `A` and a `Ctrl-A`
         /// carry the same `key` and different `modifiers`.
         modifiers: Modifiers,
@@ -809,6 +902,8 @@ pub enum InputEvent {
         view: ViewId,
         /// The key identity.
         key: KeyCode,
+        /// Linux evdev code of the physical key, when the toolkit reported one.
+        scancode: Option<u32>,
         /// Modifiers held while the key was released.
         modifiers: Modifiers,
     },
@@ -1337,4 +1432,43 @@ pub fn utf16_caret(text: &str, caret: Option<usize>) -> u32 {
     }
     let units = text[..byte].encode_utf16().count();
     u32::try_from(units).unwrap_or(u32::MAX)
+}
+
+#[cfg(test)]
+mod key_code_tests {
+    use super::{KeyCode, NamedKey, xkb_keycode};
+
+    #[test]
+    fn physical_scancode_sets_the_keycode() {
+        // A Hungarian layout types `z` on the US `Y` key; the code follows the key.
+        let key = KeyCode::Character("z".into());
+        assert_eq!(xkb_keycode(&key, Some(21)), 21 + 8);
+        assert_eq!(
+            xkb_keycode(&KeyCode::Named(NamedKey::ArrowLeft), Some(105)),
+            113
+        );
+    }
+
+    #[test]
+    fn synthesized_keys_use_their_us_position() {
+        let char_key = |s: &str| xkb_keycode(&KeyCode::Character(s.into()), None);
+        assert_eq!(char_key("a"), 38);
+        assert_eq!(char_key("Z"), 52);
+        assert_eq!(char_key("1"), 10);
+        assert_eq!(char_key("0"), 19);
+        assert_eq!(char_key(" "), 65);
+        let named = |key| xkb_keycode(&KeyCode::Named(key), None);
+        assert_eq!(named(NamedKey::Escape), 9);
+        assert_eq!(named(NamedKey::ArrowUp), 111);
+        assert_eq!(named(NamedKey::ArrowDown), 116);
+        assert_eq!(named(NamedKey::Shift), 50);
+        assert_eq!(named(NamedKey::Control), 37);
+    }
+
+    #[test]
+    fn unknown_keys_stay_unidentified() {
+        assert_eq!(xkb_keycode(&KeyCode::Character("é".into()), None), 0);
+        assert_eq!(xkb_keycode(&KeyCode::Character("ab".into()), None), 0);
+        assert_eq!(xkb_keycode(&KeyCode::Named(NamedKey::Copy), None), 0);
+    }
 }

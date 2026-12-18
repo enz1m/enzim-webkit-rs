@@ -1326,6 +1326,17 @@ extern "C" fn on_decide_policy(
                 let (_, outcome) = lease.decide(kind);
                 let allowed = decision_type == 0
                     && matches!(outcome, NativePolicyOutcome::Applied(Decision::Allow));
+                if decision_type == 0
+                    && matches!(outcome, NativePolicyOutcome::Applied(Decision::Deny(_)))
+                    && targets_main_frame(action)
+                {
+                    lease.with_state_no_reentry(|state| {
+                        state.page.push(crate::page::PageEvent::NavigationRefused {
+                            url: PolicyUrl::new(uri.clone()),
+                            user_initiated: gesture,
+                        });
+                    });
+                }
                 if allowed {
                     lease.with_state_no_reentry(|state| {
                         state.last_navigation = Some(uri.clone());
@@ -2097,20 +2108,28 @@ fn is_external_link(uri: &str) -> bool {
         && !WEB_SCHEMES.iter().any(|w| scheme.eq_ignore_ascii_case(w))
 }
 
-/// Whether the navigation targets a subframe (unknown: no)
-fn is_subframe_navigation(action: *mut ffi::WebKitNavigationAction) -> bool {
+/// The target frame's main-frame flag, when the engine reports it
+fn main_frame_flag(action: *mut ffi::WebKitNavigationAction) -> Option<bool> {
     if action.is_null() {
-        return false;
+        return None;
     }
-    let Some((target_frame, is_main_frame)) = frame_info_api() else {
-        return false;
-    };
+    let (target_frame, is_main_frame) = frame_info_api()?;
     // SAFETY: the action is borrowed from the live navigation decision, and the
     // frame information from the action.
     unsafe {
         let target = target_frame(action);
-        !target.is_null() && is_main_frame(target) == ffi::G_FALSE
+        (!target.is_null()).then(|| is_main_frame(target) != ffi::G_FALSE)
     }
+}
+
+/// Whether the navigation targets a subframe (unknown: no)
+fn is_subframe_navigation(action: *mut ffi::WebKitNavigationAction) -> bool {
+    main_frame_flag(action) == Some(false)
+}
+
+/// Whether a navigation action is known to target the main frame.
+fn targets_main_frame(action: *mut ffi::WebKitNavigationAction) -> bool {
+    main_frame_flag(action) == Some(true)
 }
 
 fn is_frame_inert_navigation(action: *mut ffi::WebKitNavigationAction, url: &str) -> bool {
