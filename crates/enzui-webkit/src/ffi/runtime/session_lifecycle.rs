@@ -1544,21 +1544,47 @@ impl WebSession {
     /// This is the worker-facing form used when policy callbacks must run and
     /// be answered while a navigation is pending; drive it with [`Self::pump`].
     pub fn begin_load_uri(&self, uri: &str) -> Result<(), SessionError> {
-        // was `SessionError::SnapshotFailed`, which named the wrong
-        // failure - nothing had been snapshotted. A rejected URL now has its
-        // own variant, shared with `load` and `snapshot_data_url`, so all three
-        // report the same condition the same way.
+        self.begin_load_uri_with_color_scheme(uri, None)
+    }
+
+    /// Starts a host navigation with a color scheme hint for an opted-in HTTPS origin.
+    /// Pass `None` for origins that have not requested the hint.
+    ///
+    /// # Errors
+    /// Returns the same validation and policy errors as [`Self::begin_load_uri`].
+    pub fn begin_load_uri_with_color_scheme(
+        &self,
+        uri: &str,
+        dark: Option<bool>,
+    ) -> Result<(), SessionError> {
         let uri_c = url_to_cstring(uri).map_err(SessionError::InvalidUrl)?;
-        // the same destination screen `load` performs.
         self.screen_host_load(uri)?;
-        let uri = uri_c;
-        // the same gate `load` passes. This entry point starts a real
-        // navigation to caller-chosen content, so it may not skip enforcement
-        // merely because it does not run a nested loop.
         self.require_navigable()?;
         self.page_hub.begin_host_navigation();
+        if let Some(dark) = dark.filter(|_| uri.starts_with("https://")) {
+            // SAFETY: the URI lives through construction. The request owns its headers
+            // until load_request copies it, and we release the constructor reference.
+            unsafe {
+                let request = ffi::webkit_uri_request_new(uri_c.as_ptr());
+                if !request.is_null() {
+                    let headers = ffi::webkit_uri_request_get_http_headers(request);
+                    if !headers.is_null() {
+                        let value = if dark { c"dark" } else { c"light" };
+                        ffi::soup_message_headers_replace(
+                            headers,
+                            c"Sec-CH-Prefers-Color-Scheme".as_ptr(),
+                            value.as_ptr(),
+                        );
+                        ffi::webkit_web_view_load_request(self.web_view, request);
+                        ffi::g_object_unref(request.cast());
+                        return Ok(());
+                    }
+                    ffi::g_object_unref(request.cast());
+                }
+            }
+        }
         // SAFETY: a live view and a NUL-terminated URI.
-        unsafe { ffi::webkit_web_view_load_uri(self.web_view, uri.as_ptr()) };
+        unsafe { ffi::webkit_web_view_load_uri(self.web_view, uri_c.as_ptr()) };
         Ok(())
     }
 
