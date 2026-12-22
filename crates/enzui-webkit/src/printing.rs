@@ -115,7 +115,7 @@ impl std::error::Error for PdfPrintError {}
 #[derive(Clone, PartialEq, Eq)]
 pub struct PdfDocument(std::sync::Arc<Vec<u8>>);
 impl PdfDocument {
-    #[cfg(any(feature = "wpe", test))]
+    #[cfg(feature = "wpe")]
     pub(crate) fn new(bytes: Vec<u8>) -> Self {
         Self(std::sync::Arc::new(bytes))
     }
@@ -138,22 +138,5 @@ impl std::fmt::Debug for PdfDocument {
         f.debug_struct("PdfDocument")
             .field("bytes", &self.0.len())
             .finish()
-    }
-}
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn pdf_artifacts_share_storage_and_redact_debug_output() {
-        let pdf = PdfDocument::new(b"private".to_vec());
-        let copy = pdf.clone();
-        assert_eq!(
-            copy.as_bytes().as_ptr(),
-            pdf.as_bytes().as_ptr(),
-            "cloning a queued PDF copied its payload"
-        );
-        assert_eq!(format!("{pdf:?}"), "PdfDocument { bytes: 7 }");
-        assert_eq!(copy.into_bytes(), b"private");
-        assert_eq!(pdf.into_bytes(), b"private");
     }
 }

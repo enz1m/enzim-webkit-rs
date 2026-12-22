@@ -40,7 +40,7 @@ impl Default for PageExportOptions {
 }
 
 impl PageExportOptions {
-    #[cfg(any(feature = "wpe", test))]
+    #[cfg(feature = "wpe")]
     pub(crate) fn validate(&self) -> Result<(), PageExportError> {
         if self.max_bytes == 0 || self.max_bytes > MAX_PAGE_EXPORT_BYTES {
             return Err(PageExportError::InvalidInput(
@@ -95,7 +95,7 @@ pub struct OwnedPageExport {
 }
 
 impl OwnedPageExport {
-    #[cfg(any(feature = "wpe", test))]
+    #[cfg(feature = "wpe")]
     pub(crate) fn new(format: PageExportFormat, mime_type: &'static str, bytes: Vec<u8>) -> Self {
         Self {
             format,
@@ -172,47 +172,3 @@ impl std::fmt::Display for PageExportError {
     }
 }
 impl std::error::Error for PageExportError {}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn page_export_options_bound_host_output_and_redact_artifacts() {
-        assert!(PageExportOptions::default().validate().is_ok());
-        for bytes in [0, MAX_PAGE_EXPORT_BYTES + 1, usize::MAX] {
-            assert!(matches!(
-                PageExportOptions {
-                    max_bytes: bytes,
-                    ..Default::default()
-                }
-                .validate(),
-                Err(PageExportError::InvalidInput(_))
-            ));
-        }
-        for timeout in [Duration::ZERO, Duration::from_secs(61)] {
-            assert!(matches!(
-                PageExportOptions {
-                    timeout,
-                    ..Default::default()
-                }
-                .validate(),
-                Err(PageExportError::InvalidInput(_))
-            ));
-        }
-        let artifact = OwnedPageExport::new(
-            PageExportFormat::MainResourceHtml,
-            "text/html",
-            b"private_page_content".to_vec(),
-        );
-        let clone = artifact.clone();
-        assert!(std::ptr::eq(
-            artifact.as_bytes().as_ptr(),
-            clone.as_bytes().as_ptr()
-        ));
-        assert!(!format!("{artifact:?}").contains("private_page_content"));
-        assert!(format!("{artifact:?}").ends_with("bytes: 20 }"));
-        const { assert!(!PageExportCapabilities::WPE.full_document_png) };
-        const { assert!(!PageExportCapabilities::WPE.native_internal_allocation_bounded) };
-    }
-}

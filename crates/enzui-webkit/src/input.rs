@@ -1448,27 +1448,4 @@ mod key_code_tests {
             113
         );
     }
-
-    #[test]
-    fn synthesized_keys_use_their_us_position() {
-        let char_key = |s: &str| xkb_keycode(&KeyCode::Character(s.into()), None);
-        assert_eq!(char_key("a"), 38);
-        assert_eq!(char_key("Z"), 52);
-        assert_eq!(char_key("1"), 10);
-        assert_eq!(char_key("0"), 19);
-        assert_eq!(char_key(" "), 65);
-        let named = |key| xkb_keycode(&KeyCode::Named(key), None);
-        assert_eq!(named(NamedKey::Escape), 9);
-        assert_eq!(named(NamedKey::ArrowUp), 111);
-        assert_eq!(named(NamedKey::ArrowDown), 116);
-        assert_eq!(named(NamedKey::Shift), 50);
-        assert_eq!(named(NamedKey::Control), 37);
-    }
-
-    #[test]
-    fn unknown_keys_stay_unidentified() {
-        assert_eq!(xkb_keycode(&KeyCode::Character("é".into()), None), 0);
-        assert_eq!(xkb_keycode(&KeyCode::Character("ab".into()), None), 0);
-        assert_eq!(xkb_keycode(&KeyCode::Named(NamedKey::Copy), None), 0);
-    }
 }

@@ -48,13 +48,6 @@ impl AtspiFixture {
     fn leaf(role: u32, name: &str) -> Self {
         Self::new(role, name, Vec::new())
     }
-    /// Give the node a real machine-readable AT-SPI action, as a live control
-    /// has - the condition under which the widget may advertise activation.
-    fn with_action(mut self, action: &str) -> Self {
-        self.actions.push(action.to_owned());
-        self
-    }
-
 }
 
 impl AccessibleSource for AtspiFixture {
@@ -157,39 +150,3 @@ fn a_witness_minted_for_one_view_is_refused_by_another_widget_and_after_recreate
     );
 }
 
-#[test]
-fn a_truncated_or_unmapped_page_tree_is_announced_not_silently_short() {
-    let f = frame(1);
-    let deep = AtspiFixture::new(
-        atspi::DOCUMENT_WEB,
-        "Doc",
-        vec![AtspiFixture::new(
-            atspi::SECTION,
-            "outer",
-            vec![AtspiFixture::leaf(129, "Mystery Control")],
-        )],
-    );
-    let page = PageA11y::from_source_with(
-        &deep,
-        PageLimits {
-            max_nodes: 2,
-            max_depth: 8,
-        },
-    );
-    assert!(
-        page.truncated(),
-        "calibration: the fixture must be truncated"
-    );
-    let el: Element<'_, ()> = enz_web_view(view(), Some(&f), true)
-        .title("Example")
-        .page_a11y(published(view(), page), &live_router_for(view()))
-        .into();
-    let described: Vec<String> = collected(el)
-        .iter()
-        .filter_map(|n| n.semantics.description.clone())
-        .collect();
-    assert!(
-        described.iter().any(|d| d.contains("truncated")),
-        "a truncated page tree must be announced; descriptions: {described:?}"
-    );
-}

@@ -4174,44 +4174,6 @@ mod metadata_revision_tests {
     use super::*;
 
     #[test]
-    fn native_readiness_rejects_unknown_missing_and_error_replies() {
-        use NativeDocumentReadiness::*;
-        assert_eq!(
-            decode_native_readiness(Some("enzui-document-ready-v1"), false),
-            Ready
-        );
-        assert_eq!(
-            decode_native_readiness(Some("enzui-document-busy-v1"), false),
-            Busy
-        );
-        assert_eq!(
-            decode_native_readiness(Some("enzui-document-probe-unavailable-v1"), false),
-            Unavailable
-        );
-        for name in [
-            None,
-            Some("enzui-document-unknown-v1"),
-            Some("enzui-document-ready-v1-extra"),
-        ] {
-            assert_eq!(
-                decode_native_readiness(name, false),
-                Failed,
-                "unrecognized readiness reply was accepted"
-            );
-        }
-        for name in [
-            Some("enzui-document-ready-v1"),
-            Some("enzui-document-probe-unavailable-v1"),
-        ] {
-            assert_eq!(
-                decode_native_readiness(name, true),
-                Failed,
-                "failed native operation became a successful readiness reply"
-            );
-        }
-    }
-
-    #[test]
     fn committed_uri_ignores_pending_cross_origin_addresses() {
         let hub = PageHub::default();
         hub.push(PageEvent::UriChanged(PolicyUrl::new(

@@ -1056,7 +1056,6 @@ dependencies = [
 name = "enzui-webview"
 version = "0.2.0"
 dependencies = [
- "accesskit",
  "enzui-core",
  "enzui-external-image",
  "enzui-security",
@@ -4604,7 +4603,6 @@ dependencies = [
 name = "webview-probe"
 version = "0.2.0"
 dependencies = [
- "accesskit",
  "enzui-core",
  "enzui-theme",
  "enzui-webkit",

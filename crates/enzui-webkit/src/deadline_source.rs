@@ -95,16 +95,3 @@ impl SourceRemover for NativeSourceRemover {
         unsafe { crate::ffi::wpe::g_source_remove(source_id) };
     }
 }
-
-#[cfg(test)]
-#[derive(Default)]
-pub(crate) struct RecordingRemover {
-    pub(crate) removed: Vec<c_uint>,
-}
-
-#[cfg(test)]
-impl SourceRemover for RecordingRemover {
-    fn remove_source(&mut self, source_id: c_uint) {
-        self.removed.push(source_id);
-    }
-}

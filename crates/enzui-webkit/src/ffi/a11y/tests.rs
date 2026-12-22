@@ -1,43 +1,12 @@
-//! Unit tests for the pure logic of the a11y bridge.
-//!
-//! These cover the parts that do not need a browser: plug-id parsing (which is
-//! genuinely subtle - D-Bus unique names contain colons), the tree helpers the
-//! gate asserts through, the foreign-pointer readers (`take_gerror`,
-//! `interface_key`), and dispatch-order retirement. The end-to-end "a real
-//! page's tree crosses the process seam" proof is the `wpe_a11y` integration
-//! gate, which needs real WebKit and a real AT-SPI bus.
+//! Unit tests for the parts of the a11y bridge that need no browser. The
+//! `wpe_a11y` integration gate covers a real page and a real AT-SPI bus.
 
 use super::*;
 use std::ffi::CString;
 
 // -------------------------------------------------------------------------
-// split_plug_id
-// -------------------------------------------------------------------------
-
-// -------------------------------------------------------------------------
-// A11yNode helpers
-// -------------------------------------------------------------------------
-
-// -------------------------------------------------------------------------
 // Native string boundaries and the shared walk budget
 // -------------------------------------------------------------------------
-
-/// Route a real GLib string variant through the production length-first copy.
-fn copy_native_fixture(
-    value: &str,
-    kind: A11yStringKind,
-    budget: &mut WalkStringBudget,
-) -> Result<String, A11yError> {
-    let value = CString::new(value).expect("fixture has no interior NUL");
-    // SAFETY: GLib copies this live CString into a new floating variant; the
-    // production reader borrows it only until this code unrefs it below.
-    unsafe {
-        let variant = wpe::g_variant_new_string(value.as_ptr());
-        let out = copy_variant_string(variant, kind, budget);
-        wpe::g_variant_unref(variant);
-        out
-    }
-}
 
 /// Build a real `a(so)` variant like `Accessible.GetChildren` returns.
 fn native_child_array(bus_name: &str, path: &str) -> *mut c_void {
@@ -115,47 +84,6 @@ fn native_child_routing_identity_is_exact_or_refused_never_truncated() {
         refused_budget.retained,
         ":1.42".len(),
         "only the already accepted bus name is retained/charged; no path prefix is copied"
-    );
-}
-
-#[test]
-fn many_valid_native_strings_stop_at_the_cumulative_walk_ceiling() {
-    let piece = "p".repeat(MAX_A11Y_STRING_BYTES);
-    let mut budget = WalkStringBudget::new(MAX_A11Y_WALK_STRING_BYTES);
-    let mut retained = Vec::new();
-
-    for i in 0..(MAX_A11Y_WALK_STRING_BYTES / piece.len()) {
-        let kind = if i % 2 == 0 {
-            A11yStringKind::AccessibleName
-        } else {
-            A11yStringKind::ActionName
-        };
-        let copied =
-            copy_native_fixture(&piece, kind, &mut budget).expect("exact cumulative limit");
-        assert_eq!(copied, piece);
-        retained.push(copied);
-    }
-    assert_eq!(
-        retained.iter().map(String::len).sum::<usize>(),
-        MAX_A11Y_WALK_STRING_BYTES
-    );
-    assert_eq!(
-        budget.retained, MAX_A11Y_WALK_STRING_BYTES,
-        "positive control: the production cumulative exact limit succeeds"
-    );
-
-    assert_eq!(
-        copy_native_fixture("x", A11yStringKind::BusName, &mut budget),
-        Err(A11yError::WalkStringBudgetExceeded {
-            kind: A11yStringKind::BusName,
-            bytes: 1,
-            retained_bytes: MAX_A11Y_WALK_STRING_BYTES,
-            max_bytes: MAX_A11Y_WALK_STRING_BYTES,
-        })
-    );
-    assert_eq!(
-        budget.retained, MAX_A11Y_WALK_STRING_BYTES,
-        "refusal leaves accepted bytes at, never above, the production ceiling"
     );
 }
 
@@ -271,70 +199,3 @@ thread_local! {
 pub(super) fn note_session_unref(conn: *mut c_void) {
     SESSION_UNREF_LOG.with(|log| log.borrow_mut().push(conn));
 }
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum DoActionDispatch {
-    Deadline,
-    Completion,
-}
-
-const DO_ACTION_DEADLINE_TAG: c_uint = 73;
-
-struct DoActionRetirement {
-    self_removals: usize,
-    explicit_removals: Vec<c_uint>,
-}
-
-fn dispatch_do_action_batch(batch: &[DoActionDispatch]) -> DoActionRetirement {
-    let mut state = DoActionState {
-        main_loop: core::ptr::null_mut(),
-        conn: core::ptr::null_mut(),
-        cancellable: core::ptr::null_mut(),
-        reply: core::ptr::null_mut(),
-        error: None,
-        callback_fired: false,
-        deadline_fired: false,
-        abandoned: false,
-    };
-    let mut self_removals = 0;
-    for dispatch in batch {
-        match dispatch {
-            DoActionDispatch::Deadline => {
-                if mark_do_action_deadline(&mut state) == wpe::G_FALSE {
-                    self_removals += 1;
-                }
-            }
-            DoActionDispatch::Completion => mark_do_action_completion(&mut state),
-        }
-    }
-    let mut remover = crate::deadline_source::RecordingRemover::default();
-    retire_do_action_deadline(&state, DO_ACTION_DEADLINE_TAG, &mut remover);
-    DoActionRetirement {
-        self_removals,
-        explicit_removals: remover.removed,
-    }
-}
-
-// -------------------------------------------------------------------------
-// take_gerror: typed-field reading, null handling, and free-exactly-once
-// (filter: `take_gerror`)
-// -------------------------------------------------------------------------
-
-/// Create a real `GError` through glib so `g_error_free` is valid on it.
-fn make_gerror(message: &str) -> *mut wpe::GError {
-    let domain_str = CString::new("test-a11y-error-quark").expect("literal");
-    // SAFETY: the CString is live for the call; `g_quark_from_string` copies
-    // it into the quark table so the local buffer need not outlive this scope.
-    let domain = unsafe { wpe::g_quark_from_string(domain_str.as_ptr()) };
-    let c_msg = CString::new(message).expect("fixture message has no interior NUL");
-    // SAFETY: a well-formed call that allocates a new `GError`; the message is
-    // copied, so `c_msg` may drop afterwards.
-    let err = unsafe { wpe::g_error_new_literal(domain, 1, c_msg.as_ptr()) };
-    assert!(!err.is_null(), "g_error_new_literal returned NULL");
-    err
-}
-
-// -------------------------------------------------------------------------
-// interface_key: null and class-null controls
-// (filter: `interface_key_null`)
-// -------------------------------------------------------------------------

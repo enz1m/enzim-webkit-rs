@@ -37,7 +37,6 @@ iced = { git = "https://github.com/enz1m/enzim-iced.git", rev = "2857313c6471d81
     "a11y",
 ] }
 iced_test = { git = "https://github.com/enz1m/enzim-iced.git", rev = "2857313c6471d819067157bf516a7635365e187e" }
-accesskit = { git = "https://github.com/enz1m/enzim-accesskit.git", rev = "f1147c4e13f0a703429901e4778e71351a699959" }
 iced_renderer = { git = "https://github.com/enz1m/enzim-iced.git", rev = "2857313c6471d819067157bf516a7635365e187e", default-features = false, features = ["fira-sans"] }
 
 

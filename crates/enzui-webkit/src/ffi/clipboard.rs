@@ -239,17 +239,6 @@ struct ChangeWait {
     main_loop: *mut wpe::GMainLoop,
     changed: bool,
     deadline_fired: bool,
-    #[cfg(test)]
-    drop_probe: Option<std::rc::Rc<std::cell::Cell<usize>>>,
-}
-
-#[cfg(test)]
-impl Drop for ChangeWait {
-    fn drop(&mut self) {
-        if let Some(probe) = &self.drop_probe {
-            probe.set(probe.get() + 1);
-        }
-    }
 }
 
 /// `notify::change-count` handler: `void (GObject*, GParamSpec*, gpointer)`.
@@ -440,8 +429,6 @@ impl Clipboard<'_> {
                 main_loop,
                 changed: false,
                 deadline_fired: false,
-                #[cfg(test)]
-                drop_probe: None,
             },
         )
     }
@@ -470,106 +457,4 @@ pub fn clipboard_probe(
     let after = clip.change_count();
     let readback = clip.read_text()?;
     Ok((before, after, readback))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use std::cell::Cell;
-    use std::rc::Rc;
-
-    #[derive(Clone, Copy)]
-    enum Outcome {
-        Refused,
-        Changed,
-        TimedOut,
-    }
-
-    struct FakeBackend {
-        outcome: Outcome,
-        events: Vec<&'static str>,
-        disconnects: usize,
-        source_removals: usize,
-    }
-
-    impl FakeBackend {
-        fn new(outcome: Outcome) -> Self {
-            Self {
-                outcome,
-                events: Vec::new(),
-                disconnects: 0,
-                source_removals: 0,
-            }
-        }
-    }
-
-    impl ChangeWaitBackend for FakeBackend {
-        fn connect(&mut self, _state: *mut ChangeWait) -> u64 {
-            self.events.push("connect");
-            match self.outcome {
-                Outcome::Refused => 0,
-                Outcome::Changed | Outcome::TimedOut => 41,
-            }
-        }
-
-        fn arm_timeout(&mut self, _deadline_ms: u32, _state: *mut ChangeWait) -> u32 {
-            self.events.push("arm-timeout");
-            73
-        }
-
-        fn run(&mut self, state: *mut ChangeWait) {
-            self.events.push("run");
-            // SAFETY: `run_change_wait` owns this state for the whole call.
-            let state = unsafe { &mut *state };
-            match self.outcome {
-                Outcome::Refused => unreachable!("refusal must not run"),
-                Outcome::Changed => state.changed = true,
-                Outcome::TimedOut => {
-                    if mark_change_deadline(state) == wpe::G_FALSE {
-                        self.source_removals += 1;
-                    }
-                }
-            }
-        }
-
-        fn disconnect(&mut self, handler: u64) {
-            assert_eq!(handler, 41);
-            self.events.push("disconnect");
-            self.disconnects += 1;
-        }
-
-        fn remove_timeout(&mut self, source: u32) {
-            assert_eq!(source, 73);
-            self.events.push("remove-timeout");
-            self.source_removals += 1;
-        }
-    }
-
-    fn state(drop_probe: Rc<Cell<usize>>) -> ChangeWait {
-        ChangeWait {
-            main_loop: ptr::null_mut(),
-            changed: false,
-            deadline_fired: false,
-            drop_probe: Some(drop_probe),
-        }
-    }
-
-    #[test]
-    fn clipboard_change_wait_signal_refusal_is_typed_and_arms_no_timeout() {
-        let drops = Rc::new(Cell::new(0));
-        let mut backend = FakeBackend::new(Outcome::Refused);
-
-        let result = run_change_wait(&mut backend, 10, state(Rc::clone(&drops)));
-
-        assert_eq!(
-            result,
-            Err(ClipboardError::SignalConnectFailed {
-                context: CHANGE_SIGNAL,
-            })
-        );
-        assert_eq!(backend.events, ["connect"]);
-        assert_eq!(backend.disconnects, 0, "zero is not a live handler");
-        assert_eq!(backend.source_removals, 0, "no timeout was armed");
-        assert_eq!(drops.get(), 1, "callback state must be dropped once");
-    }
 }

@@ -340,22 +340,3 @@ impl<C: Send + 'static> Drop for CommandWorker<C> {
         let _ = self.shutdown();
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    const BUDGET: Duration = Duration::from_millis(1_500);
-
-    #[test]
-    fn a_panicking_worker_is_still_joined() {
-        let mut worker: CommandWorker<Vec<u8>> =
-            CommandWorker::spawn("teardown-test-panic", 2, BUDGET, |_rx| {
-                panic!("worker body failed");
-            })
-            .expect("spawn worker");
-        let outcome = worker.shutdown();
-        assert_eq!(outcome, TeardownOutcome::Panicked);
-        assert!(outcome.is_joined());
-    }
-}

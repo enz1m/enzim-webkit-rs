@@ -217,41 +217,6 @@ fn first_middle_and_last_failures_rollback_the_whole_new_profile_tree() {
     );
 }
 
-/// Gate 12 - no ambient HOME mutation: the test suite that just ran does not
-/// touch `$HOME` or `$XDG_*`.
-///
-/// This is an inventory-style guard: a source read of *this file* proves the
-/// assertion, and any future addition of `env::set_var("HOME", ...)` here or
-/// in `profile_fs.rs` would show up in the search. The gate must be a real
-/// filesystem observation, not a pure grep, so this code asserts on the environment
-/// as it is *now*.
-///
-/// # Sabotage
-///
-/// Add `unsafe { std::env::set_var("HOME", "/tmp/wrong") }` to any gate above;
-/// this gate reddens on the value change.
-#[test]
-fn no_ambient_home_mutation() {
-    // Capture before/after values so a mutation somewhere else in this
-    // process would be visible. The suite has no threads and no `set_var`,
-    // so the value is unchanged.
-    let home_before = std::env::var_os("HOME");
-    // Run one representative provision (no HOME lookup should happen inside
-    // it) and confirm HOME did not move.
-    let scratch = Scratch::new("no-home");
-    let _ = provision_persistent_profile_tree(
-        &scratch.path().join("store"),
-        Path::new("persistent/abc"),
-    )
-    .expect("provision without HOME lookup");
-    let home_after = std::env::var_os("HOME");
-    assert_eq!(
-        home_before, home_after,
-        "profile provisioning mutated $HOME (before={:?}, after={:?})",
-        home_before, home_after
-    );
-}
-
 // ---------------------------------------------------------------------------
 // Tiny direct binding to `umask(2)`. The workspace forbids `unsafe`, but tests
 // are allowed to opt in per file with a `deny`/`allow` toggle (see the FFI

@@ -391,16 +391,6 @@ impl BoundedObservations {
         self.capacity
     }
 
-    #[cfg(test)]
-    pub(super) fn byte_budget(&self) -> usize {
-        self.byte_budget
-    }
-
-    #[cfg(test)]
-    pub(super) fn retained_request_capacity(&self) -> usize {
-        self.retained_request_capacity
-    }
-
     /// Iterate over the retained observations, oldest first.
     pub fn iter(&self) -> impl Iterator<Item = &NativePolicyObservation> {
         self.ring.iter()

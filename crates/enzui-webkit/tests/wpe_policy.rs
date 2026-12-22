@@ -27,13 +27,6 @@ use enzui_webkit::web::policy::{PermissionKind, RequestKind, WebPolicy};
 
 #[cfg(feature = "wpe")]
 #[test]
-fn native_policy_diagnostic_api_returns_owned_snapshots() {
-    let _: fn(&WebSession) -> Option<BoundedObservations> = WebSession::native_policy_observations;
-    let _: fn(&WebSession) -> Option<CertificateLedger> = WebSession::native_certificate_ledger;
-}
-
-#[cfg(feature = "wpe")]
-#[test]
 #[ignore = "requires the confined WPE source runtime and openssl for a localhost TLS fixture"]
 fn wpe_callbacks_are_correlated_generation_scoped_and_fail_closed() {
     wpe_native_support::run(

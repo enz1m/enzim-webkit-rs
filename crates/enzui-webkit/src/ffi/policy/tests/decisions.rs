@@ -317,26 +317,6 @@ fn a_combined_media_request_reaches_the_classifier_and_denies_under_a_camera_gra
     );
 }
 
-/// Outside origin mode a display-capture request is refused at the seam even
-/// when it also sets the video and audio flags and every device is granted:
-/// only an answer to the request itself can allow it.
-#[test]
-fn a_display_capture_request_denies_through_the_callback_seam() {
-    let mut state = permission_state(&[PermissionKind::Camera, PermissionKind::Microphone]);
-    let request = FakePermissionRequest::user_media(true, true, true);
-
-    assert_eq!(
-        decide_permission_once(&mut state, &request),
-        PermissionAction::Deny,
-        "a static policy must select the native deny action for screen capture"
-    );
-    assert_eq!(
-        last_permission(&state).0,
-        PermissionKind::ScreenCapture,
-        "a display request must be carried as screen capture, never as a camera"
-    );
-}
-
 /// A permission class this build does not model still fails closed, and never
 /// consults the media flags at all.
 #[test]

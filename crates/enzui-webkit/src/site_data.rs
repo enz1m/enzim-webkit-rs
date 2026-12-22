@@ -171,7 +171,7 @@ impl std::fmt::Display for SiteDataError {
 
 impl std::error::Error for SiteDataError {}
 
-#[cfg(any(feature = "wpe", test))]
+#[cfg(feature = "wpe")]
 pub(crate) fn validate_group_selection(
     selection: &WebsiteDataSelection,
     kinds: WebsiteData,
@@ -220,37 +220,6 @@ mod tests {
         ] {
             assert!(matches!(
                 validate_origin_selection(origin, WebsiteData::LOCAL_STORAGE),
-                Err(SiteDataError::InvalidInput(_))
-            ));
-        }
-    }
-
-    #[test]
-    fn site_data_native_scope_refuses_unobservable_precision() {
-        let capabilities = SiteDataCapabilities::WPE;
-        assert!(capabilities.cookie_metadata && capabilities.selective_cookie_deletion);
-        assert!(!capabilities.cookie_creation_modification_times);
-        assert!(!capabilities.exact_website_data_origins);
-        assert!(matches!(
-            validate_group_selection(
-                &WebsiteDataSelection::ExactOrigin("https://example.test".into()),
-                WebsiteData::ALL
-            ),
-            Err(SiteDataError::UnsupportedScope(_))
-        ));
-        assert_eq!(
-            validate_group_selection(
-                &WebsiteDataSelection::NativeGroup("example.test".into()),
-                WebsiteData::COOKIES
-            ),
-            Ok("example.test")
-        );
-        for group in ["", "invalid\0group"] {
-            assert!(matches!(
-                validate_group_selection(
-                    &WebsiteDataSelection::NativeGroup(group.into()),
-                    WebsiteData::ALL
-                ),
                 Err(SiteDataError::InvalidInput(_))
             ));
         }

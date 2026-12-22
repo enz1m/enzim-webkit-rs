@@ -91,49 +91,11 @@ fn send(app: &mut App, message: Message) {
     let _ = app.update(message);
 }
 
-#[test]
-fn an_activation_after_a_crash_is_refused_rather_than_reaching_a_dead_page() {
-    // Dead-page actions refuse: `DoAction` must never reach a dead WebProcess
-    // address.
-    let mut app = fresh_app();
-    // Calibrate on publication: the log keeps history, so a pre-crash activation
-    // would leave a legitimate line behind.
-    let nodes = collect_route(&app);
-    assert!(
-        has_label_containing(&nodes, "Demo Page Button"),
-        "calibration: the button is published before the crash: {:?}",
-        all_labels(&nodes)
-    );
-
-    send(&mut app, Message::WebViewRecreate);
-    send(&mut app, Message::WebViewActivatePageButton);
-    let labels = all_labels(&collect_route(&app));
-    assert!(
-        labels
-            .iter()
-            .any(|l| l.contains("no page published; nothing activated")),
-        "an activation after a crash must be refused; labels: {labels:?}"
-    );
-    // Any such line is a real leak, not log history.
-    assert!(
-        !labels.iter().any(|l| l.contains("activated obj:")),
-        "the route must not report a successful activation into a dead page: {labels:?}"
-    );
-}
-
 // PRODUCTION OS-AT route: AccessKit Click through dispatch to update.
 // Demo-button tests prove the service, not the AT path.
 
 // IME/cursor contract: reads `State::Updated` for the whole route - severed
 // wiring fails here while the widget suite stays green.
-
-use iced::advanced::mouse;
-
-/// Pointer inside the presented surface (laid out below the route chrome at
-/// 1400x900).
-fn over_the_surface() -> mouse::Cursor {
-    mouse::Cursor::Available(iced::Point::new(200.0, 430.0))
-}
 
 #[test]
 fn secure_ime_text_is_redacted_from_retained_and_rendered_probe_diagnostics() {

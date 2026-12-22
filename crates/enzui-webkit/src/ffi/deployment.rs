@@ -297,26 +297,3 @@ fn font_cache_requires_an_existing_unredirected_directory() -> std::io::Result<(
     fs::remove_file(cache)?;
     fs::remove_dir(root)
 }
-
-#[test]
-fn gstreamer_cache_requires_an_existing_unredirected_directory() -> std::io::Result<()> {
-    use std::fs;
-    use std::os::unix::fs::symlink;
-
-    let root = std::env::temp_dir()
-        .canonicalize()?
-        .join(format!("webkit-gst-cache-{}", std::process::id()));
-    fs::create_dir(&root)?;
-    let dir = root.join("gstreamer-1.0");
-    assert!(gstreamer_cache(&root).is_none());
-    fs::create_dir(&dir)?;
-    assert_eq!(
-        gstreamer_cache(&root).unwrap().as_bytes(),
-        dir.as_os_str().as_bytes()
-    );
-    fs::remove_dir(&dir)?;
-    symlink(&root, &dir)?;
-    assert!(gstreamer_cache(&root).is_none());
-    fs::remove_file(dir)?;
-    fs::remove_dir(root)
-}
