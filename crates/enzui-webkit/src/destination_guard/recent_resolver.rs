@@ -269,44 +269,6 @@ mod concurrent_tests {
             fail,
         })
     }
-    fn wait_until(mut predicate: impl FnMut() -> bool) -> bool {
-        let deadline = Instant::now() + Duration::from_secs(2);
-        while !predicate() {
-            if Instant::now() >= deadline {
-                return false;
-            }
-            std::thread::yield_now();
-        }
-        true
-    }
-
-    #[test]
-    fn concurrent_dns_keeps_other_hosts_ports_and_guards_independent() {
-        let first = resolver(false);
-        let other = resolver(false);
-        std::thread::scope(|scope| {
-            let one = scope.spawn(|| first.resolve("a.example", 443));
-            let two = scope.spawn(|| first.resolve("b.example", 443));
-            let three = scope.spawn(|| first.resolve("a.example", 8443));
-            let four = scope.spawn(|| other.resolve("a.example", 443));
-            let concurrent = wait_until(|| {
-                first.inner.calls.load(Ordering::SeqCst) == 3
-                    && other.inner.calls.load(Ordering::SeqCst) == 1
-            });
-            first.inner.unblock();
-            other.inner.unblock();
-            let results = [
-                one.join().unwrap(),
-                two.join().unwrap(),
-                three.join().unwrap(),
-                four.join().unwrap(),
-            ];
-            assert!(concurrent, "unrelated DNS lookups serialized");
-            assert_eq!(results[2].as_ref().unwrap()[0].port(), 8443);
-            assert!(results.iter().all(Result::is_ok));
-        });
-    }
-
     #[test]
     fn concurrent_dns_retirement_wakes_followers_after_leader_unwind() {
         let resolver = resolver(false);

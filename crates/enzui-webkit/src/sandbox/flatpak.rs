@@ -254,70 +254,74 @@ mod tests {
         assert!(enforcement_decision(&verdict).is_err());
     }
     #[test]
-    fn flatpak_renderer_requires_the_installed_helper_inode() {
-        let f = Fixture::new();
-        f.write("different-helper", "trusted helper");
-        f.link(
-            "proc/20/exe",
-            f.0.join("different-helper").to_str().unwrap(),
-        );
-        assert!(f.attest().unwrap_err().contains("installed WebKit helper"));
-    }
-    #[test]
-    fn flatpak_renderer_requires_matching_application_and_deployments() {
-        let f = Fixture::new();
-        for replacement in [
-            info("other", "child", true),
-            info("app", "child", true).replace("application-deployment", "different-deployment"),
-            info("app", "child", true).replace("runtime-deployment", "different-runtime"),
-        ] {
-            f.write("proc/20/root/.flatpak-info", &replacement);
-            assert!(f.attest().is_err());
-        }
-    }
-    #[test]
-    fn flatpak_renderer_requires_a_separate_sandbox_instance() {
-        let f = Fixture::new();
-        for replacement in [info("app", "parent", true), info("app", "child", false)] {
-            f.write("proc/20/root/.flatpak-info", &replacement);
-            assert!(f.attest().is_err());
-        }
-    }
-    #[test]
-    fn flatpak_renderer_requires_mount_pid_and_network_isolation() {
-        for kind in ["mnt", "pid", "net"] {
+    fn flatpak_renderer_is_refused_unless_its_identity_and_isolation_match() {
+        // The installed helper.
+        {
             let f = Fixture::new();
-            f.link(&format!("proc/20/ns/{kind}"), &format!("{kind}:[10]"));
-            assert!(f.attest().is_err(), "shared {kind} passed");
+            f.write("different-helper", "trusted helper");
+            f.link(
+                "proc/20/exe",
+                f.0.join("different-helper").to_str().unwrap(),
+            );
+            assert!(f.attest().unwrap_err().contains("installed WebKit helper"));
         }
-    }
-    #[test]
-    fn flatpak_renderer_requires_kernel_privilege_and_syscall_restrictions() {
-        for status in [
-            "NoNewPrivs: 0\nSeccomp: 2\n",
-            "NoNewPrivs: 1\nSeccomp: 0\n",
-            "NoNewPrivs: 1\n",
-            "NoNewPrivs: 1\nSeccomp: 2\nSeccomp: 0\n",
-        ] {
+        // The application and its deployments.
+        {
             let f = Fixture::new();
-            f.write("proc/20/status", status);
+            for replacement in [
+                info("other", "child", true),
+                info("app", "child", true)
+                    .replace("application-deployment", "different-deployment"),
+                info("app", "child", true).replace("runtime-deployment", "different-runtime"),
+            ] {
+                f.write("proc/20/root/.flatpak-info", &replacement);
+                assert!(f.attest().is_err());
+            }
+        }
+        // A sandbox instance of its own.
+        {
+            let f = Fixture::new();
+            for replacement in [info("app", "parent", true), info("app", "child", false)] {
+                f.write("proc/20/root/.flatpak-info", &replacement);
+                assert!(f.attest().is_err());
+            }
+        }
+        // Mount, PID and network namespaces.
+        {
+            for kind in ["mnt", "pid", "net"] {
+                let f = Fixture::new();
+                f.link(&format!("proc/20/ns/{kind}"), &format!("{kind}:[10]"));
+                assert!(f.attest().is_err(), "shared {kind} passed");
+            }
+        }
+        // Privilege and system call restrictions.
+        {
+            for status in [
+                "NoNewPrivs: 0\nSeccomp: 2\n",
+                "NoNewPrivs: 1\nSeccomp: 0\n",
+                "NoNewPrivs: 1\n",
+                "NoNewPrivs: 1\nSeccomp: 2\nSeccomp: 0\n",
+            ] {
+                let f = Fixture::new();
+                f.write("proc/20/status", status);
+                assert!(f.attest().is_err());
+            }
+        }
+        // Complete, unambiguous process metadata.
+        {
+            let f = Fixture::new();
+            f.write("proc/20/comm", "unrelated");
+            assert!(f.attest().is_err());
+            f.write("proc/20/comm", "WPEWebProcess");
+            f.write(
+                "proc/20/root/.flatpak-info",
+                &(info("app", "child", true) + "sandbox=true\n"),
+            );
+            assert!(f.attest().is_err());
+            f.write("proc/20/root/.flatpak-info", &info("app", "child", true));
+            fs::remove_file(f.0.join("proc/20/ns/net")).unwrap();
             assert!(f.attest().is_err());
         }
-    }
-    #[test]
-    fn flatpak_renderer_rejects_missing_or_ambiguous_process_metadata() {
-        let f = Fixture::new();
-        f.write("proc/20/comm", "unrelated");
-        assert!(f.attest().is_err());
-        f.write("proc/20/comm", "WPEWebProcess");
-        f.write(
-            "proc/20/root/.flatpak-info",
-            &(info("app", "child", true) + "sandbox=true\n"),
-        );
-        assert!(f.attest().is_err());
-        f.write("proc/20/root/.flatpak-info", &info("app", "child", true));
-        fs::remove_file(f.0.join("proc/20/ns/net")).unwrap();
-        assert!(f.attest().is_err());
     }
     #[test]
     fn flatpak_outer_acceptance_never_excuses_missing_inner_isolation() {
