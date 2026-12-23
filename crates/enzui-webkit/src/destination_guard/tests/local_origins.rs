@@ -41,6 +41,37 @@ fn local_origins_proxy_allows_only_explicit_http_destination_and_revokes_new_req
 }
 
 #[test]
+fn local_origins_proxy_treats_a_websocket_target_as_its_http_origin() {
+    let fixture = Fixture::start(OK_RESPONSE);
+    let private: SocketAddr = "127.0.0.1:8080".parse().unwrap();
+    let connector = RecordingConnector::new(fixture.addr);
+    let guard = DestinationGuard::start_with(
+        DestinationPolicy::DEFAULT,
+        ScriptedResolver::new(vec![vec![private]]),
+        connector.clone(),
+    )
+    .unwrap();
+    let handshake = |host: &str| {
+        proxy(
+            &guard,
+            &format!(
+                "GET ws://{host}/ws?a=1 HTTP/1.1\r\nHost: {host}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n"
+            ),
+        )
+    };
+    assert!(handshake("dev.local:8080").starts_with("HTTP/1.1 403"));
+    guard
+        .local_origins()
+        .allow_origin("http://dev.local:8080")
+        .unwrap();
+    assert!(handshake("dev.local:8080").contains("FIXTURE"));
+    for host in ["dev.local:8081", "other.local:8080", "127.0.0.1:8080"] {
+        assert!(handshake(host).starts_with("HTTP/1.1 403"), "{host}");
+    }
+    assert_eq!(connector.seen(), vec![private]);
+}
+
+#[test]
 fn local_origins_proxy_checks_every_answer_port_and_keeps_other_resolved_names_private() {
     let fixture = Fixture::start(OK_RESPONSE);
     let private: SocketAddr = "127.0.0.1:8443".parse().unwrap();

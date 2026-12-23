@@ -1811,7 +1811,10 @@ impl ProxyRequest {
             });
         }
         let (scheme, after_scheme) = target.split_once("://")?;
-        let default_port = if scheme.eq_ignore_ascii_case("http") {
+        // WebKit sends a cleartext WebSocket handshake with a `ws:` target. It is
+        // an HTTP request to that origin, so it gets exactly the HTTP rules.
+        let websocket = scheme.eq_ignore_ascii_case("ws");
+        let default_port = if websocket || scheme.eq_ignore_ascii_case("http") {
             80
         } else if scheme.eq_ignore_ascii_case("https") {
             443
@@ -1827,7 +1830,11 @@ impl ProxyRequest {
             after_scheme[path_start..].to_owned()
         };
         Some(ProxyRequest {
-            url: target.to_owned(),
+            url: if websocket {
+                format!("http://{after_scheme}")
+            } else {
+                target.to_owned()
+            },
             tunnel: false,
             datagram: false,
             method,
