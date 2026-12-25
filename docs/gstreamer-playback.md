@@ -3,7 +3,7 @@
 Playback uses the GStreamer libraries, codecs and plugin configuration supplied
 by the native engine distribution. Rust applications do not build GStreamer.
 
-The qualified engine uses a private GStreamer 1.28.5 playback plugin. Its patch
+The qualified engine uses a private GStreamer 1.28.10 playback plugin. Its patch
 preserves request-pad numbering while pads survive READY to NULL. Resetting the
 counter with live pads can reuse names and abort audio/video reconfiguration.
 The native packaging project, `enzim-webkit-flatpak`, owns the source pin,
