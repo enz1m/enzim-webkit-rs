@@ -21,28 +21,27 @@ checksum = "366ffbaa4442f4684d91e2cd7c5ea7c4ed8add41959a31447066e279e432b618"
 [[package]]
 name = "accesskit"
 version = "0.25.2"
-source = "git+https://github.com/enz1m/enzim-accesskit.git?rev=f1147c4e13f0a703429901e4778e71351a699959#f1147c4e13f0a703429901e4778e71351a699959"
+source = "git+https://github.com/enz1m/enzim-accesskit.git?rev=de805f5e07c5bc1af633ecd2201958f8c7dc064e#de805f5e07c5bc1af633ecd2201958f8c7dc064e"
 dependencies = [
  "uuid",
 ]
 
 [[package]]
 name = "accesskit_atspi_common"
-version = "0.21.1"
-source = "git+https://github.com/enz1m/enzim-accesskit.git?rev=f1147c4e13f0a703429901e4778e71351a699959#f1147c4e13f0a703429901e4778e71351a699959"
+version = "0.21.2"
+source = "git+https://github.com/enz1m/enzim-accesskit.git?rev=de805f5e07c5bc1af633ecd2201958f8c7dc064e#de805f5e07c5bc1af633ecd2201958f8c7dc064e"
 dependencies = [
  "accesskit",
  "accesskit_consumer",
  "atspi-common",
- "phf",
  "serde",
  "zvariant",
 ]
 
 [[package]]
 name = "accesskit_consumer"
-version = "0.39.2"
-source = "git+https://github.com/enz1m/enzim-accesskit.git?rev=f1147c4e13f0a703429901e4778e71351a699959#f1147c4e13f0a703429901e4778e71351a699959"
+version = "0.39.3"
+source = "git+https://github.com/enz1m/enzim-accesskit.git?rev=de805f5e07c5bc1af633ecd2201958f8c7dc064e#de805f5e07c5bc1af633ecd2201958f8c7dc064e"
 dependencies = [
  "accesskit",
  "hashbrown 0.17.1",
@@ -50,8 +49,8 @@ dependencies = [
 
 [[package]]
 name = "accesskit_ios"
-version = "0.2.2"
-source = "git+https://github.com/enz1m/enzim-accesskit.git?rev=f1147c4e13f0a703429901e4778e71351a699959#f1147c4e13f0a703429901e4778e71351a699959"
+version = "0.3.0"
+source = "git+https://github.com/enz1m/enzim-accesskit.git?rev=de805f5e07c5bc1af633ecd2201958f8c7dc064e#de805f5e07c5bc1af633ecd2201958f8c7dc064e"
 dependencies = [
  "accesskit",
  "accesskit_consumer",
@@ -63,8 +62,8 @@ dependencies = [
 
 [[package]]
 name = "accesskit_macos"
-version = "0.27.2"
-source = "git+https://github.com/enz1m/enzim-accesskit.git?rev=f1147c4e13f0a703429901e4778e71351a699959#f1147c4e13f0a703429901e4778e71351a699959"
+version = "0.27.3"
+source = "git+https://github.com/enz1m/enzim-accesskit.git?rev=de805f5e07c5bc1af633ecd2201958f8c7dc064e#de805f5e07c5bc1af633ecd2201958f8c7dc064e"
 dependencies = [
  "accesskit",
  "accesskit_consumer",
@@ -76,8 +75,8 @@ dependencies = [
 
 [[package]]
 name = "accesskit_unix"
-version = "0.24.1"
-source = "git+https://github.com/enz1m/enzim-accesskit.git?rev=f1147c4e13f0a703429901e4778e71351a699959#f1147c4e13f0a703429901e4778e71351a699959"
+version = "0.24.2"
+source = "git+https://github.com/enz1m/enzim-accesskit.git?rev=de805f5e07c5bc1af633ecd2201958f8c7dc064e#de805f5e07c5bc1af633ecd2201958f8c7dc064e"
 dependencies = [
  "accesskit",
  "accesskit_atspi_common",
@@ -91,8 +90,8 @@ dependencies = [
 
 [[package]]
 name = "accesskit_windows"
-version = "0.35.2"
-source = "git+https://github.com/enz1m/enzim-accesskit.git?rev=f1147c4e13f0a703429901e4778e71351a699959#f1147c4e13f0a703429901e4778e71351a699959"
+version = "0.35.3"
+source = "git+https://github.com/enz1m/enzim-accesskit.git?rev=de805f5e07c5bc1af633ecd2201958f8c7dc064e#de805f5e07c5bc1af633ecd2201958f8c7dc064e"
 dependencies = [
  "accesskit",
  "accesskit_consumer",
@@ -104,8 +103,8 @@ dependencies = [
 
 [[package]]
 name = "accesskit_winit"
-version = "0.34.2"
-source = "git+https://github.com/enz1m/enzim-accesskit.git?rev=f1147c4e13f0a703429901e4778e71351a699959#f1147c4e13f0a703429901e4778e71351a699959"
+version = "0.34.3"
+source = "git+https://github.com/enz1m/enzim-accesskit.git?rev=de805f5e07c5bc1af633ecd2201958f8c7dc064e#de805f5e07c5bc1af633ecd2201958f8c7dc064e"
 dependencies = [
  "accesskit",
  "accesskit_ios",
@@ -682,7 +681,7 @@ dependencies = [
 [[package]]
 name = "cosmic-text"
 version = "0.19.0"
-source = "git+https://github.com/enz1m/enzim-cosmic-text.git?rev=a9610ccc99adf205fe143b41c651529929537d7f#a9610ccc99adf205fe143b41c651529929537d7f"
+source = "git+https://github.com/enz1m/enzim-cosmic-text.git?rev=bf7bea0557b43a380a5bbb565cdcee5913afb850#bf7bea0557b43a380a5bbb565cdcee5913afb850"
 dependencies = [
  "bitflags",
  "fontconfig-parser",
@@ -739,7 +738,7 @@ checksum = "460fbee9c2c2f33933d720630a6a0bac33ba7053db5344fac858d4b8952d77d5"
 [[package]]
 name = "cryoglyph"
 version = "0.1.0"
-source = "git+https://github.com/enz1m/enzim-cryoglyph.git?rev=a4a26f774054a6ab406c05796cf613dfb4c06e1b#a4a26f774054a6ab406c05796cf613dfb4c06e1b"
+source = "git+https://github.com/enz1m/enzim-cryoglyph.git?rev=713c4d27dd2115ba8a210f5ba07a3fb241cccc61#713c4d27dd2115ba8a210f5ba07a3fb241cccc61"
 dependencies = [
  "cosmic-text",
  "etagere",
@@ -845,7 +844,7 @@ checksum = "75b325c5dbd37f80359721ad39aca5a29fb04c89279657cffdda8736d0c0b9d2"
 [[package]]
 name = "dpi"
 version = "0.1.1"
-source = "git+https://github.com/enz1m/enzim-winit.git?rev=9919d098658acbe02ed73bea87019152ff535650#9919d098658acbe02ed73bea87019152ff535650"
+source = "git+https://github.com/enz1m/enzim-winit.git?rev=bebc72558b1dd3318db5d6f8857004ba56a3a1e7#bebc72558b1dd3318db5d6f8857004ba56a3a1e7"
 
 [[package]]
 name = "dtor"
@@ -889,7 +888,7 @@ dependencies = [
 [[package]]
 name = "enzui-clipboard"
 version = "0.3.0-alpha.1"
-source = "git+https://github.com/enz1m/enzui.git?rev=a8e6ecdfecab3399d0934ea511d1e97f6ccdaa8f#a8e6ecdfecab3399d0934ea511d1e97f6ccdaa8f"
+source = "git+https://github.com/enz1m/enzui.git?rev=0c8e44adbc53787bd9dd334dd09cf5cec01820db#0c8e44adbc53787bd9dd334dd09cf5cec01820db"
 dependencies = [
  "enzui-core",
  "enzui-security",
@@ -903,7 +902,7 @@ dependencies = [
 [[package]]
 name = "enzui-clipboard-runtime"
 version = "0.3.0-alpha.1"
-source = "git+https://github.com/enz1m/enzui.git?rev=a8e6ecdfecab3399d0934ea511d1e97f6ccdaa8f#a8e6ecdfecab3399d0934ea511d1e97f6ccdaa8f"
+source = "git+https://github.com/enz1m/enzui.git?rev=0c8e44adbc53787bd9dd334dd09cf5cec01820db#0c8e44adbc53787bd9dd334dd09cf5cec01820db"
 dependencies = [
  "enzui-clipboard",
  "enzui-core",
@@ -919,7 +918,7 @@ dependencies = [
 [[package]]
 name = "enzui-core"
 version = "0.3.0-alpha.1"
-source = "git+https://github.com/enz1m/enzui.git?rev=a8e6ecdfecab3399d0934ea511d1e97f6ccdaa8f#a8e6ecdfecab3399d0934ea511d1e97f6ccdaa8f"
+source = "git+https://github.com/enz1m/enzui.git?rev=0c8e44adbc53787bd9dd334dd09cf5cec01820db#0c8e44adbc53787bd9dd334dd09cf5cec01820db"
 dependencies = [
  "accesskit",
  "enzui-icons",
@@ -963,7 +962,7 @@ dependencies = [
 [[package]]
 name = "enzui-external-image"
 version = "0.3.0-alpha.1"
-source = "git+https://github.com/enz1m/enzui.git?rev=a8e6ecdfecab3399d0934ea511d1e97f6ccdaa8f#a8e6ecdfecab3399d0934ea511d1e97f6ccdaa8f"
+source = "git+https://github.com/enz1m/enzui.git?rev=0c8e44adbc53787bd9dd334dd09cf5cec01820db#0c8e44adbc53787bd9dd334dd09cf5cec01820db"
 dependencies = [
  "ash",
  "bytemuck",
@@ -976,17 +975,17 @@ dependencies = [
 [[package]]
 name = "enzui-icons"
 version = "0.3.0-alpha.1"
-source = "git+https://github.com/enz1m/enzui.git?rev=a8e6ecdfecab3399d0934ea511d1e97f6ccdaa8f#a8e6ecdfecab3399d0934ea511d1e97f6ccdaa8f"
+source = "git+https://github.com/enz1m/enzui.git?rev=0c8e44adbc53787bd9dd334dd09cf5cec01820db#0c8e44adbc53787bd9dd334dd09cf5cec01820db"
 
 [[package]]
 name = "enzui-parent-lease"
 version = "0.3.0-alpha.1"
-source = "git+https://github.com/enz1m/enzui.git?rev=a8e6ecdfecab3399d0934ea511d1e97f6ccdaa8f#a8e6ecdfecab3399d0934ea511d1e97f6ccdaa8f"
+source = "git+https://github.com/enz1m/enzui.git?rev=0c8e44adbc53787bd9dd334dd09cf5cec01820db#0c8e44adbc53787bd9dd334dd09cf5cec01820db"
 
 [[package]]
 name = "enzui-security"
 version = "0.3.0-alpha.1"
-source = "git+https://github.com/enz1m/enzui.git?rev=a8e6ecdfecab3399d0934ea511d1e97f6ccdaa8f#a8e6ecdfecab3399d0934ea511d1e97f6ccdaa8f"
+source = "git+https://github.com/enz1m/enzui.git?rev=0c8e44adbc53787bd9dd334dd09cf5cec01820db#0c8e44adbc53787bd9dd334dd09cf5cec01820db"
 dependencies = [
  "rustix",
 ]
@@ -994,7 +993,7 @@ dependencies = [
 [[package]]
 name = "enzui-services"
 version = "0.3.0-alpha.1"
-source = "git+https://github.com/enz1m/enzui.git?rev=a8e6ecdfecab3399d0934ea511d1e97f6ccdaa8f#a8e6ecdfecab3399d0934ea511d1e97f6ccdaa8f"
+source = "git+https://github.com/enz1m/enzui.git?rev=0c8e44adbc53787bd9dd334dd09cf5cec01820db#0c8e44adbc53787bd9dd334dd09cf5cec01820db"
 dependencies = [
  "cc",
  "enzui-core",
@@ -1010,7 +1009,7 @@ dependencies = [
 [[package]]
 name = "enzui-test-support"
 version = "0.3.0-alpha.1"
-source = "git+https://github.com/enz1m/enzui.git?rev=a8e6ecdfecab3399d0934ea511d1e97f6ccdaa8f#a8e6ecdfecab3399d0934ea511d1e97f6ccdaa8f"
+source = "git+https://github.com/enz1m/enzui.git?rev=0c8e44adbc53787bd9dd334dd09cf5cec01820db#0c8e44adbc53787bd9dd334dd09cf5cec01820db"
 dependencies = [
  "iced_core",
 ]
@@ -1018,7 +1017,7 @@ dependencies = [
 [[package]]
 name = "enzui-theme"
 version = "0.3.0-alpha.1"
-source = "git+https://github.com/enz1m/enzui.git?rev=a8e6ecdfecab3399d0934ea511d1e97f6ccdaa8f#a8e6ecdfecab3399d0934ea511d1e97f6ccdaa8f"
+source = "git+https://github.com/enz1m/enzui.git?rev=0c8e44adbc53787bd9dd334dd09cf5cec01820db#0c8e44adbc53787bd9dd334dd09cf5cec01820db"
 dependencies = [
  "iced_core",
  "iced_futures",
@@ -1028,7 +1027,7 @@ dependencies = [
 [[package]]
 name = "enzui-wayland"
 version = "0.3.0-alpha.1"
-source = "git+https://github.com/enz1m/enzui.git?rev=a8e6ecdfecab3399d0934ea511d1e97f6ccdaa8f#a8e6ecdfecab3399d0934ea511d1e97f6ccdaa8f"
+source = "git+https://github.com/enz1m/enzui.git?rev=0c8e44adbc53787bd9dd334dd09cf5cec01820db#0c8e44adbc53787bd9dd334dd09cf5cec01820db"
 dependencies = [
  "enzui-core",
  "enzui-parent-lease",
@@ -1071,7 +1070,7 @@ dependencies = [
 [[package]]
 name = "enzui-widgets"
 version = "0.3.0-alpha.1"
-source = "git+https://github.com/enz1m/enzui.git?rev=a8e6ecdfecab3399d0934ea511d1e97f6ccdaa8f#a8e6ecdfecab3399d0934ea511d1e97f6ccdaa8f"
+source = "git+https://github.com/enz1m/enzui.git?rev=0c8e44adbc53787bd9dd334dd09cf5cec01820db#0c8e44adbc53787bd9dd334dd09cf5cec01820db"
 dependencies = [
  "bytemuck",
  "enzui-clipboard",
@@ -1619,7 +1618,7 @@ checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
 [[package]]
 name = "iced"
 version = "0.15.0-dev"
-source = "git+https://github.com/enz1m/enzim-iced.git?rev=c585f2560b9b05f43da84ea621e872dfce683d58#c585f2560b9b05f43da84ea621e872dfce683d58"
+source = "git+https://github.com/enz1m/enzim-iced.git?rev=33228146c7c765be4fe168e30e74e7189adb517c#33228146c7c765be4fe168e30e74e7189adb517c"
 dependencies = [
  "iced_core",
  "iced_debug",
@@ -1635,7 +1634,7 @@ dependencies = [
 [[package]]
 name = "iced_core"
 version = "0.15.0-dev"
-source = "git+https://github.com/enz1m/enzim-iced.git?rev=c585f2560b9b05f43da84ea621e872dfce683d58#c585f2560b9b05f43da84ea621e872dfce683d58"
+source = "git+https://github.com/enz1m/enzim-iced.git?rev=33228146c7c765be4fe168e30e74e7189adb517c#33228146c7c765be4fe168e30e74e7189adb517c"
 dependencies = [
  "bitflags",
  "bytes",
@@ -1654,7 +1653,7 @@ dependencies = [
 [[package]]
 name = "iced_debug"
 version = "0.15.0-dev"
-source = "git+https://github.com/enz1m/enzim-iced.git?rev=c585f2560b9b05f43da84ea621e872dfce683d58#c585f2560b9b05f43da84ea621e872dfce683d58"
+source = "git+https://github.com/enz1m/enzim-iced.git?rev=33228146c7c765be4fe168e30e74e7189adb517c#33228146c7c765be4fe168e30e74e7189adb517c"
 dependencies = [
  "iced_core",
  "iced_futures",
@@ -1664,7 +1663,7 @@ dependencies = [
 [[package]]
 name = "iced_futures"
 version = "0.15.0-dev"
-source = "git+https://github.com/enz1m/enzim-iced.git?rev=c585f2560b9b05f43da84ea621e872dfce683d58#c585f2560b9b05f43da84ea621e872dfce683d58"
+source = "git+https://github.com/enz1m/enzim-iced.git?rev=33228146c7c765be4fe168e30e74e7189adb517c#33228146c7c765be4fe168e30e74e7189adb517c"
 dependencies = [
  "futures",
  "iced_core",
@@ -1678,7 +1677,7 @@ dependencies = [
 [[package]]
 name = "iced_graphics"
 version = "0.15.0-dev"
-source = "git+https://github.com/enz1m/enzim-iced.git?rev=c585f2560b9b05f43da84ea621e872dfce683d58#c585f2560b9b05f43da84ea621e872dfce683d58"
+source = "git+https://github.com/enz1m/enzim-iced.git?rev=33228146c7c765be4fe168e30e74e7189adb517c#33228146c7c765be4fe168e30e74e7189adb517c"
 dependencies = [
  "bitflags",
  "bytemuck",
@@ -1699,7 +1698,7 @@ dependencies = [
 [[package]]
 name = "iced_program"
 version = "0.15.0-dev"
-source = "git+https://github.com/enz1m/enzim-iced.git?rev=c585f2560b9b05f43da84ea621e872dfce683d58#c585f2560b9b05f43da84ea621e872dfce683d58"
+source = "git+https://github.com/enz1m/enzim-iced.git?rev=33228146c7c765be4fe168e30e74e7189adb517c#33228146c7c765be4fe168e30e74e7189adb517c"
 dependencies = [
  "iced_graphics",
  "iced_runtime",
@@ -1708,7 +1707,7 @@ dependencies = [
 [[package]]
 name = "iced_renderer"
 version = "0.15.0-dev"
-source = "git+https://github.com/enz1m/enzim-iced.git?rev=c585f2560b9b05f43da84ea621e872dfce683d58#c585f2560b9b05f43da84ea621e872dfce683d58"
+source = "git+https://github.com/enz1m/enzim-iced.git?rev=33228146c7c765be4fe168e30e74e7189adb517c#33228146c7c765be4fe168e30e74e7189adb517c"
 dependencies = [
  "iced_graphics",
  "iced_tiny_skia",
@@ -1720,7 +1719,7 @@ dependencies = [
 [[package]]
 name = "iced_runtime"
 version = "0.15.0-dev"
-source = "git+https://github.com/enz1m/enzim-iced.git?rev=c585f2560b9b05f43da84ea621e872dfce683d58#c585f2560b9b05f43da84ea621e872dfce683d58"
+source = "git+https://github.com/enz1m/enzim-iced.git?rev=33228146c7c765be4fe168e30e74e7189adb517c#33228146c7c765be4fe168e30e74e7189adb517c"
 dependencies = [
  "bytes",
  "iced_core",
@@ -1732,7 +1731,7 @@ dependencies = [
 [[package]]
 name = "iced_selector"
 version = "0.15.0-dev"
-source = "git+https://github.com/enz1m/enzim-iced.git?rev=c585f2560b9b05f43da84ea621e872dfce683d58#c585f2560b9b05f43da84ea621e872dfce683d58"
+source = "git+https://github.com/enz1m/enzim-iced.git?rev=33228146c7c765be4fe168e30e74e7189adb517c#33228146c7c765be4fe168e30e74e7189adb517c"
 dependencies = [
  "iced_core",
 ]
@@ -1740,7 +1739,7 @@ dependencies = [
 [[package]]
 name = "iced_test"
 version = "0.15.0-dev"
-source = "git+https://github.com/enz1m/enzim-iced.git?rev=c585f2560b9b05f43da84ea621e872dfce683d58#c585f2560b9b05f43da84ea621e872dfce683d58"
+source = "git+https://github.com/enz1m/enzim-iced.git?rev=33228146c7c765be4fe168e30e74e7189adb517c#33228146c7c765be4fe168e30e74e7189adb517c"
 dependencies = [
  "iced_futures",
  "iced_program",
@@ -1756,7 +1755,7 @@ dependencies = [
 [[package]]
 name = "iced_tiny_skia"
 version = "0.15.0-dev"
-source = "git+https://github.com/enz1m/enzim-iced.git?rev=c585f2560b9b05f43da84ea621e872dfce683d58#c585f2560b9b05f43da84ea621e872dfce683d58"
+source = "git+https://github.com/enz1m/enzim-iced.git?rev=33228146c7c765be4fe168e30e74e7189adb517c#33228146c7c765be4fe168e30e74e7189adb517c"
 dependencies = [
  "bytemuck",
  "cosmic-text",
@@ -1773,7 +1772,7 @@ dependencies = [
 [[package]]
 name = "iced_wgpu"
 version = "0.15.0-dev"
-source = "git+https://github.com/enz1m/enzim-iced.git?rev=c585f2560b9b05f43da84ea621e872dfce683d58#c585f2560b9b05f43da84ea621e872dfce683d58"
+source = "git+https://github.com/enz1m/enzim-iced.git?rev=33228146c7c765be4fe168e30e74e7189adb517c#33228146c7c765be4fe168e30e74e7189adb517c"
 dependencies = [
  "ash",
  "bitflags",
@@ -1794,7 +1793,7 @@ dependencies = [
 [[package]]
 name = "iced_widget"
 version = "0.15.0-dev"
-source = "git+https://github.com/enz1m/enzim-iced.git?rev=c585f2560b9b05f43da84ea621e872dfce683d58#c585f2560b9b05f43da84ea621e872dfce683d58"
+source = "git+https://github.com/enz1m/enzim-iced.git?rev=33228146c7c765be4fe168e30e74e7189adb517c#33228146c7c765be4fe168e30e74e7189adb517c"
 dependencies = [
  "iced_renderer",
  "iced_runtime",
@@ -1809,7 +1808,7 @@ dependencies = [
 [[package]]
 name = "iced_winit"
 version = "0.15.0-dev"
-source = "git+https://github.com/enz1m/enzim-iced.git?rev=c585f2560b9b05f43da84ea621e872dfce683d58#c585f2560b9b05f43da84ea621e872dfce683d58"
+source = "git+https://github.com/enz1m/enzim-iced.git?rev=33228146c7c765be4fe168e30e74e7189adb517c#33228146c7c765be4fe168e30e74e7189adb517c"
 dependencies = [
  "accesskit",
  "accesskit_winit",
@@ -2551,7 +2550,7 @@ checksum = "13d2233c9842d08cfe13f9eac96e207ca6a2ea10b80259ebe8ad0268be27d2af"
 [[package]]
 name = "naga"
 version = "30.0.2"
-source = "git+https://github.com/enz1m/enzim-wgpu.git?rev=38c09dc3e4d3e6516cd9fadfbb39527fb79c03fc#38c09dc3e4d3e6516cd9fadfbb39527fb79c03fc"
+source = "git+https://github.com/enz1m/enzim-wgpu.git?rev=d75a19b3e11b8ef7395c7796700547c7e7c68887#d75a19b3e11b8ef7395c7796700547c7e7c68887"
 dependencies = [
  "arrayvec",
  "bit-set",
@@ -2576,7 +2575,7 @@ dependencies = [
 [[package]]
 name = "naga-types"
 version = "30.0.2"
-source = "git+https://github.com/enz1m/enzim-wgpu.git?rev=38c09dc3e4d3e6516cd9fadfbb39527fb79c03fc#38c09dc3e4d3e6516cd9fadfbb39527fb79c03fc"
+source = "git+https://github.com/enz1m/enzim-wgpu.git?rev=d75a19b3e11b8ef7395c7796700547c7e7c68887#d75a19b3e11b8ef7395c7796700547c7e7c68887"
 dependencies = [
  "hashbrown 0.17.1",
  "indexmap",
@@ -3159,49 +3158,6 @@ dependencies = [
  "fixedbitset",
  "hashbrown 0.15.5",
  "indexmap",
-]
-
-[[package]]
-name = "phf"
-version = "0.14.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "010378780309880b08997fae13be7834dba947d36393bd372f2b1556deb2a2f6"
-dependencies = [
- "phf_macros",
- "phf_shared",
- "serde",
-]
-
-[[package]]
-name = "phf_generator"
-version = "0.14.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "aeb62e0959d5a1bebc965f4d15d9e2b7cea002b6b0f5ba8cde6cc26738467100"
-dependencies = [
- "fastrand",
- "phf_shared",
-]
-
-[[package]]
-name = "phf_macros"
-version = "0.14.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5fa8d0ca26d424d27630da600c6624696e7dec8bf7b3b492b383c5dc49e5e085"
-dependencies = [
- "phf_generator",
- "phf_shared",
- "proc-macro2",
- "quote",
- "syn 2.0.119",
-]
-
-[[package]]
-name = "phf_shared"
-version = "0.14.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c6fd9027e2d9319be6349febd1db4e8d02aa544921200c9b777720ac34a3aa89"
-dependencies = [
- "siphasher",
 ]
 
 [[package]]
@@ -3797,7 +3753,7 @@ dependencies = [
 [[package]]
 name = "softbuffer"
 version = "0.4.8"
-source = "git+https://github.com/enz1m/enzim-iced.git?rev=c585f2560b9b05f43da84ea621e872dfce683d58#c585f2560b9b05f43da84ea621e872dfce683d58"
+source = "git+https://github.com/enz1m/enzim-iced.git?rev=33228146c7c765be4fe168e30e74e7189adb517c#33228146c7c765be4fe168e30e74e7189adb517c"
 dependencies = [
  "as-raw-xcb-connection",
  "bytemuck",
@@ -4622,7 +4578,7 @@ checksum = "a28ac98ddc8b9274cb41bb4d9d4d5c425b6020c50c46f25559911905610b4a88"
 [[package]]
 name = "wgpu"
 version = "30.0.2"
-source = "git+https://github.com/enz1m/enzim-wgpu.git?rev=38c09dc3e4d3e6516cd9fadfbb39527fb79c03fc#38c09dc3e4d3e6516cd9fadfbb39527fb79c03fc"
+source = "git+https://github.com/enz1m/enzim-wgpu.git?rev=d75a19b3e11b8ef7395c7796700547c7e7c68887#d75a19b3e11b8ef7395c7796700547c7e7c68887"
 dependencies = [
  "arrayvec",
  "bitflags",
@@ -4651,7 +4607,7 @@ dependencies = [
 [[package]]
 name = "wgpu-core"
 version = "30.0.2"
-source = "git+https://github.com/enz1m/enzim-wgpu.git?rev=38c09dc3e4d3e6516cd9fadfbb39527fb79c03fc#38c09dc3e4d3e6516cd9fadfbb39527fb79c03fc"
+source = "git+https://github.com/enz1m/enzim-wgpu.git?rev=d75a19b3e11b8ef7395c7796700547c7e7c68887#d75a19b3e11b8ef7395c7796700547c7e7c68887"
 dependencies = [
  "arrayvec",
  "bit-set",
@@ -4684,7 +4640,7 @@ dependencies = [
 [[package]]
 name = "wgpu-core-deps-apple"
 version = "30.0.2"
-source = "git+https://github.com/enz1m/enzim-wgpu.git?rev=38c09dc3e4d3e6516cd9fadfbb39527fb79c03fc#38c09dc3e4d3e6516cd9fadfbb39527fb79c03fc"
+source = "git+https://github.com/enz1m/enzim-wgpu.git?rev=d75a19b3e11b8ef7395c7796700547c7e7c68887#d75a19b3e11b8ef7395c7796700547c7e7c68887"
 dependencies = [
  "wgpu-hal",
 ]
@@ -4692,7 +4648,7 @@ dependencies = [
 [[package]]
 name = "wgpu-core-deps-emscripten"
 version = "30.0.2"
-source = "git+https://github.com/enz1m/enzim-wgpu.git?rev=38c09dc3e4d3e6516cd9fadfbb39527fb79c03fc#38c09dc3e4d3e6516cd9fadfbb39527fb79c03fc"
+source = "git+https://github.com/enz1m/enzim-wgpu.git?rev=d75a19b3e11b8ef7395c7796700547c7e7c68887#d75a19b3e11b8ef7395c7796700547c7e7c68887"
 dependencies = [
  "wgpu-hal",
 ]
@@ -4700,7 +4656,7 @@ dependencies = [
 [[package]]
 name = "wgpu-core-deps-windows-linux-android"
 version = "30.0.2"
-source = "git+https://github.com/enz1m/enzim-wgpu.git?rev=38c09dc3e4d3e6516cd9fadfbb39527fb79c03fc#38c09dc3e4d3e6516cd9fadfbb39527fb79c03fc"
+source = "git+https://github.com/enz1m/enzim-wgpu.git?rev=d75a19b3e11b8ef7395c7796700547c7e7c68887#d75a19b3e11b8ef7395c7796700547c7e7c68887"
 dependencies = [
  "wgpu-hal",
 ]
@@ -4708,7 +4664,7 @@ dependencies = [
 [[package]]
 name = "wgpu-hal"
 version = "30.0.2"
-source = "git+https://github.com/enz1m/enzim-wgpu.git?rev=38c09dc3e4d3e6516cd9fadfbb39527fb79c03fc#38c09dc3e4d3e6516cd9fadfbb39527fb79c03fc"
+source = "git+https://github.com/enz1m/enzim-wgpu.git?rev=d75a19b3e11b8ef7395c7796700547c7e7c68887#d75a19b3e11b8ef7395c7796700547c7e7c68887"
 dependencies = [
  "android_system_properties",
  "arrayvec",
@@ -4763,7 +4719,7 @@ dependencies = [
 [[package]]
 name = "wgpu-naga-bridge"
 version = "30.0.2"
-source = "git+https://github.com/enz1m/enzim-wgpu.git?rev=38c09dc3e4d3e6516cd9fadfbb39527fb79c03fc#38c09dc3e4d3e6516cd9fadfbb39527fb79c03fc"
+source = "git+https://github.com/enz1m/enzim-wgpu.git?rev=d75a19b3e11b8ef7395c7796700547c7e7c68887#d75a19b3e11b8ef7395c7796700547c7e7c68887"
 dependencies = [
  "naga",
  "wgpu-types",
@@ -4772,7 +4728,7 @@ dependencies = [
 [[package]]
 name = "wgpu-types"
 version = "30.0.2"
-source = "git+https://github.com/enz1m/enzim-wgpu.git?rev=38c09dc3e4d3e6516cd9fadfbb39527fb79c03fc#38c09dc3e4d3e6516cd9fadfbb39527fb79c03fc"
+source = "git+https://github.com/enz1m/enzim-wgpu.git?rev=d75a19b3e11b8ef7395c7796700547c7e7c68887#d75a19b3e11b8ef7395c7796700547c7e7c68887"
 dependencies = [
  "bitflags",
  "bytemuck",
@@ -4988,7 +4944,7 @@ checksum = "589f6da84c646204747d1270a2a5661ea66ed1cced2631d546fdfb155959f9ec"
 [[package]]
 name = "winit"
 version = "0.30.13"
-source = "git+https://github.com/enz1m/enzim-winit.git?rev=9919d098658acbe02ed73bea87019152ff535650#9919d098658acbe02ed73bea87019152ff535650"
+source = "git+https://github.com/enz1m/enzim-winit.git?rev=bebc72558b1dd3318db5d6f8857004ba56a3a1e7#bebc72558b1dd3318db5d6f8857004ba56a3a1e7"
 dependencies = [
  "ahash",
  "android-activity",
