@@ -1,13 +1,27 @@
 //! Ask the desktop for a route only after destination screening and pinning.
 use super::UpstreamProxy;
 use std::net::ToSocketAddrs;
+use std::sync::{Mutex, PoisonError};
+use zbus::blocking::Connection;
+
+// Kept open: when a connection that asked the portal something closes, the
+// portal forgets every notification the app is showing.
+static BUS: Mutex<Option<Connection>> = Mutex::new(None);
+
+fn bus() -> Option<Connection> {
+    let mut kept = BUS.lock().unwrap_or_else(PoisonError::into_inner);
+    if kept.is_none() {
+        *kept = zbus::blocking::connection::Builder::session()
+            .ok()?
+            .method_timeout(super::UPSTREAM_CONNECT_TIMEOUT)
+            .build()
+            .ok();
+    }
+    kept.clone()
+}
 
 pub(super) fn lookup(origin: &str) -> Option<Option<UpstreamProxy>> {
-    let bus = zbus::blocking::connection::Builder::session()
-        .ok()?
-        .method_timeout(super::UPSTREAM_CONNECT_TIMEOUT)
-        .build()
-        .ok()?;
+    let bus = bus()?;
     let resolver = zbus::blocking::Proxy::new(
         &bus,
         "org.freedesktop.portal.Desktop",
@@ -15,7 +29,17 @@ pub(super) fn lookup(origin: &str) -> Option<Option<UpstreamProxy>> {
         "org.freedesktop.portal.ProxyResolver",
     )
     .ok()?;
-    let routes: Vec<String> = resolver.call("Lookup", &(origin,)).ok()?;
+    let routes: Vec<String> = match resolver.call("Lookup", &(origin,)) {
+        Ok(routes) => routes,
+        Err(error) => {
+            // The next lookup connects again if the bus went away.
+            if matches!(&error, zbus::Error::InputOutput(error) if error.kind() != std::io::ErrorKind::TimedOut)
+            {
+                BUS.lock().unwrap_or_else(PoisonError::into_inner).take();
+            }
+            return None;
+        }
+    };
     route(routes.first()?)
 }
 
