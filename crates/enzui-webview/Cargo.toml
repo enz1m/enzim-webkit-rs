@@ -24,12 +24,9 @@ iced.workspace = true
 enzui-external-image.workspace = true
 
 [dev-dependencies]
-# `accesskit` lets the page-action tests and the native activation gate speak
-# the same `Action` the runtime resolves; `enzui-services/oauth` serves the page
-# conversation gate's redirect-capture check.
+# `enzui-services/oauth` serves the page conversation gate's redirect-capture check.
 enzui-core = { workspace = true, features = ["accesskit", "test-frame"] }
 enzui-services = { workspace = true, features = ["oauth"] }
-accesskit.workspace = true
 # The page conversation gate reads a captured redirect as a `SecretText`.
 enzui-security.workspace = true
 iced_test.workspace = true

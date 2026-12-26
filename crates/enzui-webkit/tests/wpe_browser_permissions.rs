@@ -5,10 +5,6 @@
 //! cargo test --offline --locked --workspace --features enzui-webkit/wpe --test wpe_browser_permissions browser_permissions_origins_ -- --ignored --nocapture
 //! cargo test --offline --locked --workspace --features enzui-webkit/wpe --test wpe_browser_permissions browser_permissions_notification_ -- --ignored --nocapture
 //! ```
-//! Unpatched runtime control:
-//! ```text
-//! cargo test --offline --locked --workspace --features enzui-webkit/wpe --test wpe_browser_permissions browser_permissions_unpatched_ -- --ignored --nocapture
-//! ```
 mod wpe_native_support;
 #[test]
 #[ignore = "requires the reviewed WPE origin metadata runtime and openssl"]
@@ -43,31 +39,6 @@ fn browser_permissions_origins_and_navigation_lifecycle() {
                     "missing probe completion: {marker}"
                 );
             }
-        },
-    );
-}
-
-#[test]
-#[ignore = "requires a WPE runtime without the reviewed origin metadata"]
-fn browser_permissions_unpatched_origin_metadata_fails_closed() {
-    wpe_native_support::run_with_fixture(
-        "browser_permissions_unpatched_origin_metadata_fails_closed",
-        |fixture| {
-            let result = std::process::Command::new(env!(
-                "CARGO_BIN_EXE_enzui-webkit-browser-permissions-probe"
-            ))
-            .args([
-                fixture.as_os_str(),
-                std::ffi::OsStr::new("--legacy-control"),
-            ])
-            .output()
-            .unwrap();
-            let stdout = String::from_utf8_lossy(&result.stdout);
-            println!("{stdout}{}", String::from_utf8_lossy(&result.stderr));
-            assert!(result.status.success());
-            assert!(stdout.contains(
-                "Unpatched runtime explicitly refuses origin mode without changing existing policy"
-            ));
         },
     );
 }

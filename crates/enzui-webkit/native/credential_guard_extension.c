@@ -255,6 +255,10 @@ on_send_request(WebKitWebPage *page,
 
     const char *location = NULL;
     if (redirected_response) {
+        /* Client hint consent does not extend to a redirect target. */
+        SoupMessageHeaders *request_headers = webkit_uri_request_get_http_headers(request);
+        if (request_headers)
+            soup_message_headers_remove(request_headers, "Sec-CH-Prefers-Color-Scheme");
         SoupMessageHeaders *response_headers =
             webkit_uri_response_get_http_headers(redirected_response);
         if (response_headers)

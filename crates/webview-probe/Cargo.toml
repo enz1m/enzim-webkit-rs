@@ -29,7 +29,6 @@ enzui-webkit.workspace = true
 # The scratch-directory cleanup tests arm the shared fault injector.
 enzui-core = { workspace = true, features = ["security-fault-injection"] }
 iced_test.workspace = true
-accesskit.workspace = true
 
 [lints]
 workspace = true

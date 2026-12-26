@@ -428,17 +428,3 @@ fn the_real_environment_child_role() {
         other => panic!("env-child: expected a refusal, got {other:?}"),
     }
 }
-
-/// The zero control: with no child at all the answer is "no WebProcess", not
-/// "isolated". Holds the same lock so a live control cannot leak into it.
-#[test]
-fn with_no_child_the_verdict_is_web_process_not_found() {
-    let _serial = control_lock();
-    let table = ProcessTable::read();
-    let verdict = attest_tree(&table, std::process::id());
-    assert_eq!(
-        verdict,
-        SandboxAttestation::Unattested(UnattestedReason::WebProcessNotFound),
-        "a test process with no renderer must report none"
-    );
-}

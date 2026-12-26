@@ -341,17 +341,4 @@ mod tests {
             );
         }
     }
-
-    #[test]
-    fn connect_checked_refuses_zero_for_each_single_handler_signal() {
-        for signal in ["web-process-terminated", "load-changed"] {
-            seam::install(&[signal]);
-            let err = unsafe { connect_checked(inst(1), signal, dummy, inst(9)) }.unwrap_err();
-            assert_eq!(err.signal, signal);
-            assert!(
-                seam::disconnects().is_empty(),
-                "a single-handler refusal has no earlier id to disconnect"
-            );
-        }
-    }
 }

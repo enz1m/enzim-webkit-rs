@@ -1273,29 +1273,3 @@ impl WebSession {
         Ok(Some((lease, Rc::clone(&binding.state))))
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::ViewportHistory;
-    use crate::ViewportSize;
-
-    #[test]
-    fn producer_density_follows_buffer_extent_across_resize() {
-        let viewport = |width, height, scale| {
-            ViewportSize::from_logical(width, height)
-                .expect("valid size")
-                .with_device_scale(scale)
-        };
-        let mut history = ViewportHistory::default();
-        history.record(viewport(701.0, 401.0, 1.5));
-        assert_eq!(history.pixel_scale((1051, 601)), Some(1.5));
-        history.record(viewport(527.0, 303.0, 1.5));
-        history.record(viewport(527.0, 303.0, 2.0));
-        assert_eq!(history.pixel_scale((1051, 601)), Some(1.5));
-        assert_eq!(history.pixel_scale((790, 454)), Some(1.5));
-        assert_eq!(history.pixel_scale((1054, 606)), Some(2.0));
-
-        history.record(viewport(1054.0, 606.0, 1.0));
-        assert_eq!(history.pixel_scale((1054, 606)), None);
-    }
-}

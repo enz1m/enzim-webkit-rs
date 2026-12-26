@@ -292,11 +292,6 @@ impl Admission {
     pub(crate) fn drain_all(&mut self) -> Vec<PendingTerminal> {
         self.pending.drain(..).collect()
     }
-
-    #[cfg(test)]
-    pub(crate) fn pending_len(&self) -> usize {
-        self.pending.len()
-    }
 }
 
 /// Worker payload tagged with its admission `seq`. Generic so production

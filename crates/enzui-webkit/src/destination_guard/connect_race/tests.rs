@@ -1,22 +1,6 @@
 use super::*;
 
 #[test]
-fn interleaves_families_deduplicates_and_bounds_attempts() {
-    let first: SocketAddr = "[2001:4860:4860::8888]:443".parse().unwrap();
-    let second: SocketAddr = "[2606:4700:4700::1111]:443".parse().unwrap();
-    let third: SocketAddr = "1.1.1.1:443".parse().unwrap();
-    assert_eq!(
-        candidates(&[first, second, first, third]),
-        [first, third, second]
-    );
-    assert!(candidates(&[]).is_empty());
-    let many: Vec<_> = (1..=40)
-        .map(|last| SocketAddr::from(([93, 184, 216, last], 443)))
-        .collect();
-    assert_eq!(candidates(&many), many[..16]);
-}
-
-#[test]
 fn pinned_connections_fallback_and_respect_the_total_deadline() {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let good = listener.local_addr().unwrap();

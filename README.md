@@ -4,6 +4,11 @@ Rust integration for [enzim-webkit](https://github.com/enz1m/enzim-webkit),
 our WPE WebKit fork, with an enzUI/iced widget for native Linux applications.
 The Rust crates keep their `enzui-webkit` and `enzui-webview` names.
 
+<p align="center">
+  <a href="docs/screenshots/browser.png"><img src="docs/screenshots/browser.png" width="800" alt="enzim Browser showing a Wikipedia article next to its vertical tabs"></a>
+  <br><sub>[enzim Browser](https://github.com/enz1m/enzim-browser) uses these crates</sub>
+</p>
+
 | Crate | Purpose |
 | --- | --- |
 | `enzui-webkit` | Toolkit-free engine, sessions, profiles, input, navigation and security policy |
