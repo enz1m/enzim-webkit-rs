@@ -1061,6 +1061,26 @@ impl NativePolicyBinding {
         }
     }
 
+    /// Judges the held refused navigation to `url` again, with its original
+    /// request. `false` when none waits.
+    pub(crate) fn retry_refused(&self, url: &str) -> bool {
+        // SAFETY: state is owned by self; the shared borrows end before the
+        // callback runs.
+        let (page, web_view) = unsafe {
+            (
+                std::rc::Rc::clone(&(*self.state).page),
+                (*self.state).web_view,
+            )
+        };
+        let Some(decision) = page.take_refused(url) else {
+            return false;
+        };
+        on_decide_policy(web_view, decision, 0, self.state.cast::<c_void>());
+        // SAFETY: the reference taken when the decision was held.
+        unsafe { ffi::g_object_unref(decision.cast()) };
+        true
+    }
+
     /// Whether this view's sandboxed WebProcess proved that the synchronous
     /// pre-network credential guard was loaded before bootstrap completed.
     #[must_use]
@@ -1255,6 +1275,11 @@ extern "C" fn on_decide_policy(
                     }
                 });
             }
+            let main_frame = decision_type == 0 && targets_main_frame(action);
+            if main_frame {
+                let page = lease.with_state_no_reentry(|state| std::rc::Rc::clone(&state.page));
+                page.drop_refused();
+            }
             let kind = route.request(uri.clone());
 
             if decision_type == 0
@@ -1300,6 +1325,19 @@ extern "C" fn on_decide_policy(
                         let outcome = lease.with_state_no_reentry(|state| {
                             state.force_deny(kind, destination_deny_reason(cause))
                         });
+                        if main_frame
+                            && lease.with_state_no_reentry(|state| {
+                                hold_refused_local(state, decision, &uri)
+                            })
+                        {
+                            lease.with_state_no_reentry(|state| {
+                                state.page.push(crate::page::PageEvent::NavigationRefused {
+                                    url: PolicyUrl::new(uri),
+                                    user_initiated: gesture,
+                                });
+                            });
+                            return ffi::G_TRUE;
+                        }
                         apply_policy_decision(decision, outcome, false);
                     }
                 }
@@ -1307,16 +1345,18 @@ extern "C" fn on_decide_policy(
                 let (_, outcome) = lease.decide(kind);
                 let allowed = decision_type == 0
                     && matches!(outcome, NativePolicyOutcome::Applied(Decision::Allow));
-                if decision_type == 0
-                    && matches!(outcome, NativePolicyOutcome::Applied(Decision::Deny(_)))
-                    && targets_main_frame(action)
+                if main_frame && matches!(outcome, NativePolicyOutcome::Applied(Decision::Deny(_)))
                 {
-                    lease.with_state_no_reentry(|state| {
+                    let held = lease.with_state_no_reentry(|state| {
                         state.page.push(crate::page::PageEvent::NavigationRefused {
                             url: PolicyUrl::new(uri.clone()),
                             user_initiated: gesture,
                         });
+                        hold_refused_local(state, decision, &uri)
                     });
+                    if held {
+                        return ffi::G_TRUE;
+                    }
                 }
                 if allowed {
                     lease.with_state_no_reentry(|state| {
@@ -2288,6 +2328,33 @@ fn content_disposition_is_attachment(value: &str) -> bool {
         .split(';')
         .next()
         .is_some_and(|kind| kind.trim().eq_ignore_ascii_case("attachment"))
+}
+
+/// Holds a refused navigation that a local grant for `url` would allow, when
+/// the host asked for it. Its request keeps the method, body and headers that
+/// loading the URL again would lose.
+fn hold_refused_local(
+    state: &mut State,
+    decision: *mut ffi::WebKitPolicyDecision,
+    url: &str,
+) -> bool {
+    if !state.page.holds_refused() || state.poisoned {
+        return false;
+    }
+    let refused = |origins: &crate::local_origins::LocalOriginAllowlist| {
+        origins
+            .policy_for_url(state.destination_policy, url)
+            .screen_request(url)
+            .is_err()
+    };
+    let granted = crate::local_origins::LocalOriginAllowlist::default();
+    let grantable = crate::local_origins::url_origin(url)
+        .is_some_and(|origin| granted.allow_origin(&origin).is_ok());
+    if !grantable || !refused(&state.local_origins) || refused(&granted) {
+        return false;
+    }
+    state.page.hold_refused(decision, url);
+    true
 }
 
 fn apply_policy_decision(

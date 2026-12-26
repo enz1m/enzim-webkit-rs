@@ -49,6 +49,10 @@ name = "wpe_tls_pretrust_host"
 required-features = ["wpe"]
 
 [[test]]
+name = "wpe_refused_form"
+required-features = ["wpe"]
+
+[[test]]
 name = "wpe_auth_input"
 required-features = ["wpe"]
 

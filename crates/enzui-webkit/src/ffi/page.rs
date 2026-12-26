@@ -391,6 +391,10 @@ struct HubState {
     spelling: Vec<(SpellingEntry, *mut WebKitContextMenuItem)>,
     /// Whether popups this view opens hold their navigations for the host.
     hold_popups: bool,
+    /// Whether the host may still allow a refused local destination.
+    hold_refused: bool,
+    /// The refused navigation that waits for the host, and its URL.
+    refused: Option<(*mut ffi::WebKitPolicyDecision, String)>,
     /// For a popup: its navigations the host has not let through yet, each
     /// holding one native reference, with the address it goes to.
     navigations: HeldNavigations<(*mut ffi::WebKitPolicyDecision, String)>,
@@ -772,6 +776,56 @@ impl PageHub {
             }
         }
         held.len()
+    }
+
+    pub(crate) fn set_hold_refused(&self, hold: bool) {
+        self.state.borrow_mut().hold_refused = hold;
+    }
+
+    pub(crate) fn holds_refused(&self) -> bool {
+        self.state.borrow().hold_refused
+    }
+
+    /// Keeps the main frame's refused navigation to `url` undecided, in place
+    /// of an earlier one.
+    pub(crate) fn hold_refused(&self, decision: *mut ffi::WebKitPolicyDecision, url: &str) {
+        self.drop_refused();
+        // SAFETY: the decision is live for the callback that offers it; this
+        // reference keeps it until it is answered.
+        unsafe { ffi::g_object_ref(decision.cast()) };
+        self.state.borrow_mut().refused = Some((decision, url.to_owned()));
+    }
+
+    /// Hands back the refused navigation to `url`, with its reference.
+    pub(crate) fn take_refused(&self, url: &str) -> Option<*mut ffi::WebKitPolicyDecision> {
+        self.state
+            .borrow_mut()
+            .refused
+            .take_if(|(_, held)| held == url)
+            .map(|(decision, _)| decision)
+    }
+
+    /// Ends the refused navigation that still waits: the page went elsewhere.
+    pub(crate) fn drop_refused(&self) {
+        let url = self
+            .state
+            .borrow()
+            .refused
+            .as_ref()
+            .map(|(_, url)| url.clone());
+        if let Some(url) = url {
+            self.end_refused(&url);
+        }
+    }
+
+    fn end_refused(&self, url: &str) {
+        if let Some(decision) = self.take_refused(url) {
+            // SAFETY: referenced when it was held, and answered once, here.
+            unsafe {
+                ffi::webkit_policy_decision_ignore(decision);
+                ffi::g_object_unref(decision.cast());
+            }
+        }
     }
 
     /// Refuses the navigations a popup still holds: its host went away.
@@ -2411,6 +2465,7 @@ impl Drop for PageBinding {
         self.hub.release_all_downloads();
         self.hub.release_popups();
         self.hub.drop_held_navigations();
+        self.hub.drop_refused();
         self.hub.release_spelling();
         self.hub.release_notifications();
         // SAFETY: each handler was connected on exactly this instance; the
@@ -2821,6 +2876,8 @@ extern "C" fn on_load_failed(
         state.load_failures = state.load_failures.wrapping_add(1);
         state.load_failure = Some((domain, code));
     }
+    // A refused redirect ends with its load, for example when it is stopped.
+    hub.end_refused(url.as_str());
     hub.push(PageEvent::LoadFailed {
         url,
         message,

@@ -1005,6 +1005,25 @@ impl WebSession {
         })
     }
 
+    /// Whether a main-frame navigation refused for its local destination
+    /// waits for the host (`false`, the default, drops it). It is still
+    /// reported as [`PageEvent::NavigationRefused`]; after allowing its origin
+    /// the host can let it go ahead with
+    /// [`continue_refused_navigation`](Self::continue_refused_navigation).
+    /// The next main-frame navigation or failed load ends it.
+    pub fn hold_refused_local_navigations(&self, hold: bool) {
+        self.page_hub.set_hold_refused(hold);
+    }
+
+    /// Judges the refused navigation to `url` that waits for the host again,
+    /// with its own method, body and headers. `false` when none waits, so the
+    /// host loads `url` itself.
+    pub fn continue_refused_navigation(&self, url: &str) -> bool {
+        self.native_policy
+            .as_ref()
+            .is_some_and(|policy| policy.retry_refused(url))
+    }
+
     /// Takes a popup reported as [`PageEvent::PopupOpened`]. Before it is
     /// returned, the page's credential hook must have answered and the
     /// renderer must attest as isolated, as for any session; a failure
