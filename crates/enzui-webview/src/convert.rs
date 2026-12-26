@@ -86,6 +86,11 @@ pub fn purpose(purpose: Purpose) -> input_method::Purpose {
         Purpose::Normal => input_method::Purpose::Normal,
         Purpose::Secure => input_method::Purpose::Secure,
         Purpose::Terminal => input_method::Purpose::Terminal,
+        Purpose::Digits => input_method::Purpose::Digits,
+        Purpose::Number => input_method::Purpose::Number,
+        Purpose::Phone => input_method::Purpose::Phone,
+        Purpose::Url => input_method::Purpose::Url,
+        Purpose::Email => input_method::Purpose::Email,
     }
 }
 

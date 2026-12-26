@@ -26,6 +26,17 @@ pub enum Purpose {
     Secure,
     /// A terminal.
     Terminal,
+    /// Digits only (`inputmode=numeric`).
+    Digits,
+    /// A number, possibly with a sign and decimals (`type=number`,
+    /// `inputmode=decimal`).
+    Number,
+    /// A telephone number.
+    Phone,
+    /// A URL.
+    Url,
+    /// An email address.
+    Email,
 }
 
 /// An input-method event from the host toolkit, in the toolkit's order.
@@ -149,13 +160,17 @@ impl CaretRect {
 /// WebKit’s ABI value for `WEBKIT_INPUT_PURPOSE_PASSWORD` in `WebKitInputPurpose`.
 pub const WEBKIT_INPUT_PURPOSE_PASSWORD: i32 = 6;
 
-/// Maps WebKit password purpose to [`Purpose::Secure`] and every other or unknown value to [`Purpose::Normal`].
+/// Maps a `WebKitInputPurpose` to its [`Purpose`]; free-form and unknown values are [`Purpose::Normal`].
 #[must_use]
 pub fn purpose_from_webkit(code: i32) -> Purpose {
-    if code == WEBKIT_INPUT_PURPOSE_PASSWORD {
-        Purpose::Secure
-    } else {
-        Purpose::Normal
+    match code {
+        1 => Purpose::Digits,
+        2 => Purpose::Number,
+        3 => Purpose::Phone,
+        4 => Purpose::Url,
+        5 => Purpose::Email,
+        WEBKIT_INPUT_PURPOSE_PASSWORD => Purpose::Secure,
+        _ => Purpose::Normal,
     }
 }
 
@@ -522,6 +537,29 @@ impl PageIme {
                 claimant: view,
             }),
             Some(_) => None,
+        }
+    }
+}
+
+#[cfg(test)]
+mod purpose_tests {
+    use super::*;
+
+    #[test]
+    fn webkit_field_kinds_keep_their_meaning() {
+        let kinds = [
+            (0, Purpose::Normal),
+            (1, Purpose::Digits),
+            (2, Purpose::Number),
+            (3, Purpose::Phone),
+            (4, Purpose::Url),
+            (5, Purpose::Email),
+            (6, Purpose::Secure),
+            (99, Purpose::Normal),
+            (-1, Purpose::Normal),
+        ];
+        for (code, purpose) in kinds {
+            assert_eq!(purpose_from_webkit(code), purpose, "{code}");
         }
     }
 }
