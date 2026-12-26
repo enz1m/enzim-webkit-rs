@@ -2561,6 +2561,13 @@ pub(crate) unsafe fn apply_settings(web_view: *mut ffi::WebKitWebView, settings:
         set_feature(web_view, "WebRTCEncodedTransform", settings.webrtc);
         set_feature(web_view, "ExposeSpeakers", settings.webrtc);
         set_feature(web_view, "ExposeSpeakersWithoutMicrophone", settings.webrtc);
+        // Call sites restore the chosen speaker when a call starts, without a
+        // click, and other browsers let them.
+        set_feature(
+            web_view,
+            "SpeakerSelectionRequiresUserGesture",
+            !settings.webrtc,
+        );
         webkit_settings_set_enable_page_cache(native, gbool(settings.page_cache));
         webkit_settings_set_zoom_text_only(native, gbool(settings.zoom_text_only));
     }
