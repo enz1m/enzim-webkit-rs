@@ -42,7 +42,12 @@ where
         let Some(clip) = bounds.intersection(viewport) else {
             return;
         };
-        let size = renderer.measure_image(&self.handle).unwrap_or_default();
+        // Drawing alone loads a large image in the background, and a page that
+        // paints steadily replaces it before it is ready.
+        let size = renderer
+            .load_image(&self.handle)
+            .map(|loaded| loaded.size())
+            .unwrap_or_default();
         renderer.draw_image(
             image::Image {
                 handle: self.handle.clone(),
