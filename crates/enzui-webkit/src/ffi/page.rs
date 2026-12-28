@@ -395,6 +395,8 @@ struct HubState {
     hold_refused: bool,
     /// The refused navigation that waits for the host, and its URL.
     refused: Option<(*mut ffi::WebKitPolicyDecision, String)>,
+    /// Whether the main frame's latest navigation sends a request body.
+    sends_form: bool,
     /// For a popup: its navigations the host has not let through yet, each
     /// holding one native reference, with the address it goes to.
     navigations: HeldNavigations<(*mut ffi::WebKitPolicyDecision, String)>,
@@ -725,12 +727,16 @@ impl PageHub {
             let state = opener.state.borrow();
             (state.prompts, state.settings.clone())
         };
-        let hold = opener.state.borrow().hold_popups;
+        let (hold, hold_refused) = {
+            let opener = opener.state.borrow();
+            (opener.hold_popups, opener.hold_refused)
+        };
         let mut state = self.state.borrow_mut();
         state.opener = Some(Rc::downgrade(opener));
         state.prompts = prompts;
         state.settings = settings.clone();
         state.hold_popups = hold;
+        state.hold_refused = hold_refused;
         state.navigations.awaiting_host = hold;
         settings
     }
@@ -786,6 +792,37 @@ impl PageHub {
         self.state.borrow().hold_refused
     }
 
+    /// Whether a window for a refused destination may open, to report the
+    /// refusal there: the host shows refusals and the window is a real view.
+    pub(crate) fn opens_refused_popups(&self) -> bool {
+        let state = self.state.borrow();
+        state.hold_refused
+            && state.popup_template.is_some()
+            && state.popups.len() < MAX_PENDING_POPUPS
+    }
+
+    /// Whether this is a popup its host has not let through yet.
+    pub(crate) fn awaits_host(&self) -> bool {
+        self.state.borrow().navigations.awaiting_host
+    }
+
+    /// The address of the refused navigation that waits.
+    pub(crate) fn refused_url(&self) -> Option<String> {
+        self.state
+            .borrow()
+            .refused
+            .as_ref()
+            .map(|(_, url)| url.clone())
+    }
+
+    pub(crate) fn set_sends_form(&self, sends: bool) {
+        self.state.borrow_mut().sends_form = sends;
+    }
+
+    pub(crate) fn sends_form(&self) -> bool {
+        self.state.borrow().sends_form
+    }
+
     /// Keeps the main frame's refused navigation to `url` undecided, in place
     /// of an earlier one.
     pub(crate) fn hold_refused(&self, decision: *mut ffi::WebKitPolicyDecision, url: &str) {
@@ -807,13 +844,7 @@ impl PageHub {
 
     /// Ends the refused navigation that still waits: the page went elsewhere.
     pub(crate) fn drop_refused(&self) {
-        let url = self
-            .state
-            .borrow()
-            .refused
-            .as_ref()
-            .map(|(_, url)| url.clone());
-        if let Some(url) = url {
+        if let Some(url) = self.refused_url() {
             self.end_refused(&url);
         }
     }

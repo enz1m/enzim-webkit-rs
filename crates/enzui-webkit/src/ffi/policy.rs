@@ -1279,6 +1279,8 @@ extern "C" fn on_decide_policy(
             if main_frame {
                 let page = lease.with_state_no_reentry(|state| std::rc::Rc::clone(&state.page));
                 page.drop_refused();
+                // SAFETY: a non-null request is borrowed from this live decision.
+                page.set_sends_form(unsafe { request_sends_form(request) });
             }
             let kind = route.request(uri.clone());
 
@@ -1343,11 +1345,21 @@ extern "C" fn on_decide_policy(
                 }
             } else {
                 let (_, outcome) = lease.decide(kind);
+                if decision_type == 1 && opens_refused_popup(&lease, &outcome, &uri) {
+                    // SAFETY: this callback owns the live decision.
+                    unsafe { ffi::webkit_policy_decision_use(decision) };
+                    return ffi::G_TRUE;
+                }
                 let allowed = decision_type == 0
                     && matches!(outcome, NativePolicyOutcome::Applied(Decision::Allow));
                 if main_frame && matches!(outcome, NativePolicyOutcome::Applied(Decision::Deny(_)))
                 {
                     let held = lease.with_state_no_reentry(|state| {
+                        // A popup's host hears of it once it has the popup.
+                        if state.page.awaits_host() {
+                            state.page.hold_refused(decision, &uri);
+                            return true;
+                        }
                         state.page.push(crate::page::PageEvent::NavigationRefused {
                             url: PolicyUrl::new(uri.clone()),
                             user_initiated: gesture,
@@ -1565,8 +1577,9 @@ extern "C" fn on_create(
     // when the host enabled popups, and is otherwise reported so the host may
     // load its URL in this view or another.
     // A host that enabled popups gets a real view related to this one.
-    if matches!(outcome, NativePolicyOutcome::Applied(Decision::Allow))
-        && let Some(url) = reported
+    if let Some(url) = reported
+        && (matches!(outcome, NativePolicyOutcome::Applied(Decision::Allow))
+            || opens_refused_popup(&lease, &outcome, &url))
     {
         let page = lease.with_state_no_reentry(|state| std::rc::Rc::clone(&state.page));
         return super::page::PageHub::open_popup(
@@ -2391,6 +2404,39 @@ unsafe fn navigation_uri(
     let request = unsafe { ffi::webkit_navigation_action_get_request(action) };
     // SAFETY: the action owns the returned request for the same lifetime.
     unsafe { request_uri(request) }
+}
+
+/// Whether a refused window opens all the same, with nothing loaded: its own
+/// navigation is judged again in the new view, which refuses and reports it.
+/// Never for a window no person asked for, which is refused as a popup.
+fn opens_refused_popup(lease: &CallbackLease, outcome: &NativePolicyOutcome, url: &str) -> bool {
+    matches!(
+        outcome,
+        NativePolicyOutcome::Applied(Decision::Deny(
+            crate::web::policy::DenyReason::SchemeRefused(_)
+                | crate::web::policy::DenyReason::DestinationRefused(_)
+        ))
+    ) && (url.starts_with("http://") || url.starts_with("https://"))
+        && lease.with_state_no_reentry(|state| state.page.opens_refused_popups())
+}
+
+/// Whether the request carries a body: any method but `GET` and `HEAD`.
+///
+/// # Safety
+///
+/// A non-null `request` must be a live WebKit URI request.
+unsafe fn request_sends_form(request: *mut ffi::WebKitURIRequest) -> bool {
+    if request.is_null() {
+        return false;
+    }
+    // SAFETY: upheld by this function's caller contract.
+    let method = unsafe { ffi::webkit_uri_request_get_http_method(request) };
+    // SAFETY: WebKit ties the returned method to the live request.
+    !method.is_null()
+        && !matches!(
+            unsafe { std::ffi::CStr::from_ptr(method) }.to_bytes(),
+            b"GET" | b"HEAD"
+        )
 }
 
 /// Read the URI from a native URI request.

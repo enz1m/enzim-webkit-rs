@@ -998,11 +998,16 @@ impl WebSession {
     /// holds nothing from now on. Returns how many navigations waited; a
     /// popup opened on `about:blank` has none.
     pub fn resume_popup(&self) -> usize {
-        self.page_hub.resume_navigations(|url| {
+        let resumed = self.page_hub.resume_navigations(|url| {
             if let Some(policy) = &self.native_policy {
                 policy.note_allowed_navigation(url);
             }
-        })
+        });
+        // One its first policy refused is judged by the host's.
+        if let Some(url) = self.page_hub.refused_url() {
+            self.continue_refused_navigation(&url);
+        }
+        resumed
     }
 
     /// Whether a main-frame navigation refused for its local destination
@@ -1011,8 +1016,18 @@ impl WebSession {
     /// the host can let it go ahead with
     /// [`continue_refused_navigation`](Self::continue_refused_navigation).
     /// The next main-frame navigation or failed load ends it.
+    ///
+    /// With [`set_popups`](Self::set_popups), a window a person opened for a
+    /// refused web address then opens without loading anything, and the refusal
+    /// is reported and held there.
     pub fn hold_refused_local_navigations(&self, hold: bool) {
         self.page_hub.set_hold_refused(hold);
+    }
+
+    /// Whether the main frame's latest navigation sends a request body, as a
+    /// posted form does. Loading its address again would leave the body out.
+    pub fn navigation_sends_form(&self) -> bool {
+        self.page_hub.sends_form()
     }
 
     /// Judges the refused navigation to `url` that waits for the host again,

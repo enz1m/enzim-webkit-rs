@@ -1593,6 +1593,7 @@ unsafe extern "C" {
     /// Load a copied request on the live view.
     pub fn webkit_web_view_load_request(view: *mut WebKitWebView, request: *mut WebKitURIRequest);
     pub fn webkit_uri_request_get_uri(request: *mut WebKitURIRequest) -> *const c_char;
+    pub fn webkit_uri_request_get_http_method(request: *mut WebKitURIRequest) -> *const c_char;
     pub fn webkit_policy_decision_use(decision: *mut WebKitPolicyDecision);
     pub fn webkit_policy_decision_ignore(decision: *mut WebKitPolicyDecision);
     pub fn webkit_policy_decision_download(decision: *mut WebKitPolicyDecision);
