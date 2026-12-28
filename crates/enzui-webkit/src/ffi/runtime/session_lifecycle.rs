@@ -1437,6 +1437,17 @@ impl WebSession {
         Ok(())
     }
 
+    /// Accept the certificate a form was just refused for, for `host` (the
+    /// key of its [`crate::ffi::policy::CertificateEvent`]) on this session.
+    ///
+    /// Loads nothing: the form was not sent, and its page can send it again.
+    /// `false` when no such certificate is held; the next navigation drops it.
+    pub fn accept_refused_certificate(&self, host: &str) -> bool {
+        self.native_policy
+            .as_ref()
+            .is_some_and(|policy| policy.accept_refused_certificate(host))
+    }
+
     /// Install the constructor's default native policy binding.
     ///
     /// `WebPolicy::strict()` carrying this session's destination rule, with a

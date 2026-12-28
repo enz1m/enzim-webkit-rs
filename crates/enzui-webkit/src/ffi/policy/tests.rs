@@ -73,6 +73,7 @@ fn uri_route_state(calls: std::sync::Arc<std::sync::atomic::AtomicU32>) -> State
         redirect_hops: 0,
         credential_guard_ready: true,
         certificates: CertificateLedger::new(),
+        refused_certificate: None,
         page: Default::default(),
     }
 }
@@ -265,6 +266,7 @@ fn responder_panic_produces_denial_and_poisons_subsequent_calls() {
         redirect_hops: 0,
         credential_guard_ready: true,
         certificates: CertificateLedger::new(),
+        refused_certificate: None,
         page: Default::default(),
     };
 
@@ -536,6 +538,7 @@ fn permissive_cert_state() -> State {
         redirect_hops: 0,
         credential_guard_ready: true,
         certificates: CertificateLedger::new(),
+        refused_certificate: None,
         page: Default::default(),
     }
 }
@@ -571,6 +574,7 @@ fn permission_state(granted: &[PermissionKind]) -> State {
         redirect_hops: 0,
         credential_guard_ready: true,
         certificates: CertificateLedger::new(),
+        refused_certificate: None,
         page: Default::default(),
     }
 }

@@ -2921,8 +2921,13 @@ extern "C" fn on_load_failed(
         message,
         cancelled,
     });
-    // Leave WebKit's own handling (its error page) in place.
-    ffi::G_FALSE
+    // WebKit's own error page would take the place of the page a form was
+    // filled in on; for any other load it stays.
+    if hub.sends_form() {
+        ffi::G_TRUE
+    } else {
+        ffi::G_FALSE
+    }
 }
 
 extern "C" fn on_notify_uri(object: *mut c_void, _spec: *mut GParamSpec, data: *mut c_void) {

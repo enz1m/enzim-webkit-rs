@@ -1,5 +1,19 @@
 use super::*;
 
+/// Continuing loads the address without the data of a refused form.
+#[test]
+fn a_refused_certificate_never_reloads_a_form() {
+    let (_seam, evidence) = install_tls_test_seam(|_| true);
+    let mut state = permissive_cert_state();
+    state.page.set_sends_form(true);
+    fire_tls_failure(&mut state, "https://form.invalid/send");
+    assert_eq!(evidence.native_continuations.get(), 0);
+    assert_eq!(
+        state.certificates.events()[0].action,
+        CertificateAction::Denied
+    );
+}
+
 /// The TLS continuation is a retry of a security failure, issued with no
 /// delay from inside the failure callback. Driven through the REAL
 /// `on_tls_failure` body: a permissive policy, then repeated failures.

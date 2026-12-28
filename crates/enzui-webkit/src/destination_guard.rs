@@ -1197,7 +1197,13 @@ fn serve_connection(
         }
     };
     let Ok((mut upstream, pinned)) = connection else {
-        respond(&mut client, 502, "upstream-unreachable");
+        // An answer would replace the page the form was filled in on, and
+        // reloading it would send the form again. A failed load keeps the page.
+        if matches!(request.method.as_str(), "GET" | "HEAD" | "CONNECT") {
+            respond(&mut client, 502, "upstream-unreachable");
+        } else {
+            let _ = client.shutdown(Shutdown::Both);
+        }
         return;
     };
     if !checked_candidates.contains(&pinned) {

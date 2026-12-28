@@ -749,7 +749,9 @@ pub enum PageEvent {
     },
     /// The main-frame load moved to `stage`.
     Load(LoadStage),
-    /// The main-frame load failed. `url` is redacted in `Debug`.
+    /// The main-frame load failed. `url` is redacted in `Debug`. After a posted
+    /// form (`WebSession::navigation_sends_form`) the page it was sent from
+    /// stays; any other load leaves the engine's error page.
     LoadFailed {
         /// The failing URL.
         url: PolicyUrl,

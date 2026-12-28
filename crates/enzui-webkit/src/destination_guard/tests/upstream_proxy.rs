@@ -202,12 +202,20 @@ fn a_refusing_or_malformed_upstream_fails_closed_without_a_direct_connection() {
         assert!(response.contains("<title>Connection unavailable</title>"));
         assert!(response.contains("href=\"\""));
         assert!(!response.contains("<script"));
+        let unanswered = proxy(
+            &guard,
+            &format!(
+                "POST http://{addr}/hello HTTP/1.1\r\nHost: {addr}\r\nContent-Length: 0\r\n\r\n",
+                addr = fixture.addr
+            ),
+        );
+        assert_eq!(unanswered, "", "a page would take the form's place");
         assert_eq!(
             fixture.accepted(),
             0,
             "{reply:?} fell back to a direct connection"
         );
-        assert_eq!(upstream.heads().len(), 1);
+        assert_eq!(upstream.heads().len(), 2);
     }
 }
 

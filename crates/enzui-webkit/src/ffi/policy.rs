@@ -617,6 +617,8 @@ struct State {
     credential_guard_ready: bool,
     /// Bounded diagnostics for the real TLS-certificate path.
     certificates: CertificateLedger,
+    /// The certificate a form was refused for, until the next navigation.
+    refused_certificate: Option<RefusedCertificate>,
     /// The session's page-event queue: registered redirect URIs are stopped
     /// here before any policy runs, and an allowed popup is reported to it.
     page: std::rc::Rc<super::page::PageHub>,
@@ -736,6 +738,7 @@ impl NativePolicyBinding {
             redirect_hops: 0,
             credential_guard_ready: false,
             certificates: CertificateLedger::new(),
+            refused_certificate: None,
             page: std::rc::Rc::default(),
         }));
         // SAFETY: GSignal's C API erases callbacks to `void (*)(void)`; each
@@ -1039,6 +1042,48 @@ impl NativePolicyBinding {
         unsafe { (*self.state).certificates.record_pre_trust(event) };
     }
 
+    /// See [`crate::ffi::runtime::WebSession::accept_refused_certificate`].
+    pub(crate) fn accept_refused_certificate(&self, host: &str) -> bool {
+        // SAFETY: callbacks and accessors are thread-affine, and no reference
+        // into the state is held across the attestation below.
+        let (refused, web_view, session, sandbox, baseline) = unsafe {
+            let state = &mut *self.state;
+            let Some(refused) = state
+                .refused_certificate
+                .take_if(|refused| refused.key == host)
+            else {
+                return false;
+            };
+            (
+                refused,
+                state.web_view,
+                state.network_session,
+                state.outer_sandbox,
+                state.sandbox_baseline.clone(),
+            )
+        };
+        if crate::ffi::runtime::enforce_navigation_on_view(web_view, &baseline, sandbox).is_err() {
+            return false;
+        }
+        // SAFETY: the session outlives this binding, and `refused` holds its
+        // certificate and host.
+        unsafe {
+            ffi::webkit_network_session_allow_tls_certificate_for_host(
+                session,
+                refused.certificate,
+                refused.host.as_ptr(),
+            );
+            let host = refused.host.to_string_lossy();
+            exceptions::record(session, &host);
+            self.record_pre_trust(PreTrustEvent {
+                host: host.into_owned(),
+                key: refused.key.clone(),
+                outcome: PreTrustOutcome::Installed,
+            });
+        }
+        true
+    }
+
     /// An owned snapshot of bounded diagnostics for the native TLS-certificate
     /// path.
     #[must_use]
@@ -1277,7 +1322,12 @@ extern "C" fn on_decide_policy(
             }
             let main_frame = decision_type == 0 && targets_main_frame(action);
             if main_frame {
-                let page = lease.with_state_no_reentry(|state| std::rc::Rc::clone(&state.page));
+                let (page, _refused) = lease.with_state_no_reentry(|state| {
+                    (
+                        std::rc::Rc::clone(&state.page),
+                        state.refused_certificate.take(),
+                    )
+                });
                 page.drop_refused();
                 // SAFETY: a non-null request is borrowed from this live decision.
                 page.set_sends_form(unsafe { request_sends_form(request) });
@@ -1646,6 +1696,34 @@ enum CertificateNext {
     Attest(TlsContinuation),
 }
 
+/// One certificate refused for one host, referenced for as long as it is held.
+struct RefusedCertificate {
+    certificate: *mut ffi::GTlsCertificate,
+    host: CString,
+    key: String,
+}
+
+impl RefusedCertificate {
+    /// # Safety
+    /// `certificate` is a live `GTlsCertificate`.
+    unsafe fn hold(certificate: *mut ffi::GTlsCertificate, host: CString, key: String) -> Self {
+        // SAFETY: guaranteed by the caller; `Drop` releases this reference.
+        unsafe { ffi::g_object_ref(certificate.cast()) };
+        Self {
+            certificate,
+            host,
+            key,
+        }
+    }
+}
+
+impl Drop for RefusedCertificate {
+    fn drop(&mut self) {
+        // SAFETY: `hold` took this reference.
+        unsafe { ffi::g_object_unref(self.certificate.cast()) };
+    }
+}
+
 struct TlsContinuation {
     view: ViewId,
     web_view: *mut ffi::WebKitWebView,
@@ -1771,6 +1849,15 @@ fn prepare_tls_failure(
     let next = lease.with_state_no_reentry(|state| match outcome {
         NativePolicyOutcome::Applied(Decision::Allow) if host.is_empty() => {
             CertificateNext::Terminal(CertificateAction::HostUnknown)
+        }
+        // Continuing loads the address, which would drop the form's data. The
+        // host can accept this certificate before the form is sent again.
+        _ if state.page.sends_form() => {
+            state.refused_certificate = host_c.filter(|_| !certificate.is_null()).map(|host| {
+                // SAFETY: a non-null certificate is live for this callback.
+                unsafe { RefusedCertificate::hold(certificate, host, key.clone()) }
+            });
+            CertificateNext::Terminal(CertificateAction::Denied)
         }
         // An admitted firing spends the budget even when attestation then
         // refuses; paying for the attempt is the fail-closed direction.
