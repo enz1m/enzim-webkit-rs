@@ -400,6 +400,8 @@ unsafe extern "C" {
 
     // WebKitWebView.h (media)
     pub fn webkit_web_view_is_playing_audio(web_view: *mut WebKitWebView) -> GBoolean;
+    pub fn webkit_web_view_get_display_capture_state(web_view: *mut WebKitWebView) -> c_int;
+    pub fn webkit_web_view_set_display_capture_state(web_view: *mut WebKitWebView, state: c_int);
     pub fn webkit_web_view_set_is_muted(web_view: *mut WebKitWebView, muted: GBoolean);
     pub fn webkit_web_view_get_is_muted(web_view: *mut WebKitWebView) -> GBoolean;
 

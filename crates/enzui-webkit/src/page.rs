@@ -864,6 +864,8 @@ pub enum PageEvent {
     HoveredLink(Option<PolicyUrl>),
     /// The page started (`true`) or stopped (`false`) playing audio.
     PlayingAudio(bool),
+    /// Whether the page captures a screen or a window, paused or not. Can repeat the last value.
+    CapturingDisplay(bool),
     /// A script evaluation finished; the value is JSON (`undefined` is
     /// `null`).
     ScriptResult {

@@ -1467,7 +1467,7 @@ impl PageBinding {
         };
         type V = *mut ffi::WebKitWebView;
         type D = *mut c_void;
-        let view_signals: [(&'static str, extern "C" fn()); 21] = [
+        let view_signals: [(&'static str, extern "C" fn()); 22] = [
             (
                 "show-option-menu",
                 callback!(
@@ -1537,6 +1537,13 @@ impl PageBinding {
             (
                 "notify::is-playing-audio",
                 callback!(on_notify_playing_audio, fn(*mut c_void, *mut GParamSpec, D)),
+            ),
+            (
+                "notify::display-capture-state",
+                callback!(
+                    on_notify_display_capture,
+                    fn(*mut c_void, *mut GParamSpec, D)
+                ),
             ),
             (
                 "script-dialog",
@@ -4267,6 +4274,17 @@ extern "C" fn on_notify_playing_audio(
     let playing = unsafe { webkit_web_view_is_playing_audio(object.cast()) } != 0;
     // SAFETY: GSignal passes the installed data pointer.
     unsafe { hub(data) }.push(PageEvent::PlayingAudio(playing));
+}
+
+extern "C" fn on_notify_display_capture(
+    object: *mut c_void,
+    _: *mut GParamSpec,
+    data: *mut c_void,
+) {
+    // SAFETY: `object` is the live view emitting the notification; NONE is 0.
+    let capturing = unsafe { webkit_web_view_get_display_capture_state(object.cast()) } != 0;
+    // SAFETY: GSignal passes the installed data pointer.
+    unsafe { hub(data) }.push(PageEvent::CapturingDisplay(capturing));
 }
 
 #[cfg(test)]

@@ -525,4 +525,15 @@ fn main() {
         "a screen capture choice was stored"
     );
     println!("Screen capture is asked for every request and never remembered passed");
+
+    web.evaluate_script(share, &ScriptWorld::Page).unwrap();
+    web.answer_permission(request(&web).id, true).unwrap();
+    wait_value(&web, "document.body.dataset.screen||''", "ok");
+    events_until(&web, |_| web.is_capturing_display());
+    web.stop_display_capture();
+    events_until(&web, |events| {
+        !web.is_capturing_display() && events.last() == Some(&PageEvent::CapturingDisplay(false))
+    });
+    wait_value(&web, "testScreen.getVideoTracks()[0].readyState", "ended");
+    println!("Screen capture reports itself and stops passed");
 }

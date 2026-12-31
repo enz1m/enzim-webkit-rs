@@ -37,4 +37,7 @@ pub struct SitePermissionRequest {
     pub id: PageRequestId,
     /// The exact authority the answer would permit.
     pub permission: SitePermission,
+    /// For a request to see the screen, the host the engine names to the desktop's dialog.
+    /// `None` for an embedded page of another origin, and from an engine that names nobody.
+    pub display_site: Option<String>,
 }

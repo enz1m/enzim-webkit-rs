@@ -275,6 +275,23 @@ impl WebSession {
         unsafe { crate::ffi::page::sys::webkit_web_view_is_playing_audio(self.web_view) != 0 }
     }
 
+    /// Whether the page captures a screen or a window now, paused or not.
+    #[must_use]
+    pub fn is_capturing_display(&self) -> bool {
+        // SAFETY: a live view; NONE is 0.
+        unsafe {
+            crate::ffi::page::sys::webkit_web_view_get_display_capture_state(self.web_view) != 0
+        }
+    }
+
+    /// Ends the page's capture of a screen or a window. The page can ask again.
+    pub fn stop_display_capture(&self) {
+        // SAFETY: a live view; NONE is 0.
+        unsafe {
+            crate::ffi::page::sys::webkit_web_view_set_display_capture_state(self.web_view, 0);
+        }
+    }
+
     /// Answers a [`PageEvent::ScriptDialog`].
     pub fn answer_script_dialog(
         &self,

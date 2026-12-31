@@ -270,6 +270,12 @@ impl PageHub {
                 c"enzui-permission-top-origin-v1",
             )
         };
+        // SAFETY: as above; the engine owns the text, which is copied.
+        let display_site = unsafe {
+            native_text(
+                ffi::g_object_get_data(request.cast(), c"enzui-display-site-v1".as_ptr()).cast(),
+            )
+        };
         let known = match kind {
             PermissionKind::Camera
             | PermissionKind::Microphone
@@ -332,6 +338,7 @@ impl PageHub {
         self.push(PageEvent::PermissionRequested(SitePermissionRequest {
             id,
             permission: context.unwrap(),
+            display_site,
         }));
         true
     }
