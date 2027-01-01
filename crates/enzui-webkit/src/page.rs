@@ -761,10 +761,15 @@ pub enum PageEvent {
         /// `stop`, or a policy refusal).
         cancelled: bool,
     },
-    /// The policy refused a main-frame navigation before it started. The
-    /// engine drops such a navigation without a load event, so the page on
-    /// show stays as it was. `url` is redacted in `Debug`.
+    /// The policy refused a main-frame navigation or redirect. A cancelled
+    /// redirect may also report a load failure. `url` is redacted in `Debug`.
     NavigationRefused {
+        /// The refused request's method, if WebKit supplied it.
+        method: Option<String>,
+        /// Whether the refusal was for a redirect.
+        redirect: bool,
+        /// Every request from the start of this navigation was a known GET.
+        get_only: bool,
         /// The refused URL.
         url: PolicyUrl,
         /// Whether a user gesture, rather than script, started it.
