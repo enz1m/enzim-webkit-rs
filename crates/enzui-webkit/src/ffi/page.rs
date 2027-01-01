@@ -703,6 +703,13 @@ impl PageHub {
         self.state.borrow().committed_uri.clone()
     }
 
+    /// Whether the document on show is, or cannot be told apart from, one of `site`.
+    pub(crate) fn may_show(&self, site: &crate::site_permissions::PermissionOrigin) -> bool {
+        self.committed_uri()
+            .and_then(|uri| crate::local_origins::url_origin(&uri))
+            .is_none_or(|origin| origin == site.as_str())
+    }
+
     fn commit_document(&self, uri: Option<&str>) {
         let mut state = self.state.borrow_mut();
         // A new document: its URL history starts at the committed URL.
@@ -4290,6 +4297,18 @@ extern "C" fn on_notify_display_capture(
 #[cfg(test)]
 mod metadata_revision_tests {
     use super::*;
+
+    #[test]
+    fn only_another_sites_document_is_left_alone_by_a_denial() {
+        let hub = PageHub::default();
+        let site = |origin| crate::site_permissions::PermissionOrigin::parse(origin).unwrap();
+        assert!(hub.may_show(&site("https://a.test")));
+        hub.commit_document(Some("https://a.test/call?room=1"));
+        assert!(hub.may_show(&site("https://a.test")));
+        assert!(!hub.may_show(&site("https://b.test")));
+        hub.commit_document(Some("about:blank"));
+        assert!(hub.may_show(&site("https://b.test")));
+    }
 
     #[test]
     fn committed_uri_ignores_pending_cross_origin_addresses() {
