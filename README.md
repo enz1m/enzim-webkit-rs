@@ -118,6 +118,10 @@ ignored until explicitly selected. See [contributing](CONTRIBUTING.md).
 - [Resource diagnostics](docs/resource-diagnostics.md)
 - [Alpha limitations](docs/alpha-status.md)
 
+## Community
+
+Questions, ideas or something to show? Join the [enzimOS forum](https://forum.enzim.dev).
+
 ## License
 
 Rust integration and its crate-local FFI bridge are licensed under [MIT](LICENSE).
