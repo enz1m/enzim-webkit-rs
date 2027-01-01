@@ -1231,7 +1231,8 @@ impl WebSession {
     /// camera/microphone requests require both primitive grants. Media grants clear
     /// stale native denials without stopping active capture. A media denial stops
     /// that capability throughout this view and clears native history; denying location
-    /// revokes active watches and reports `PageEvent::GeolocationPermissionChanged`. Profile-wide persistent choices are
+    /// revokes active watches and reports `PageEvent::GeolocationPermissionChanged`. A denial
+    /// for another top-level site than the one on show stops nothing here. Profile-wide persistent choices are
     /// the host's responsibility. Enable origin prompts before using this table.
     pub fn set_site_permission(
         &self,
@@ -1273,6 +1274,7 @@ impl WebSession {
         }
 
         let notification_origin = permission.requesting_origin.clone();
+        let on_show = self.page_hub.may_show(&permission.top_origin);
         let inserted = self.page_hub.set_site_permission(permission, allowed);
         if inserted && !allowed && kind == crate::web::policy::PermissionKind::Notifications {
             self.page_hub
@@ -1284,9 +1286,12 @@ impl WebSession {
         if inserted && previous != Some(allowed) && !allowed {
             if kind == crate::web::policy::PermissionKind::Notifications {
                 self.page_hub.cancel_notification_permissions();
-            } else {
-                self.page_hub.cancel_site_permissions();
+                return Ok(inserted);
             }
+            if !on_show {
+                return Ok(inserted);
+            }
+            self.page_hub.cancel_site_permissions();
             // SAFETY: this owner retains a live view; state zero is WebKitMediaCaptureState::NONE.
             unsafe {
                 if kind == crate::web::policy::PermissionKind::Camera {
@@ -1296,7 +1301,7 @@ impl WebSession {
                     ffi::webkit_web_view_set_microphone_capture_state(self.web_view, 0);
                 }
             }
-            if !allowed && kind == crate::web::policy::PermissionKind::Geolocation {
+            if kind == crate::web::policy::PermissionKind::Geolocation {
                 self.revoke_geolocation()?;
             }
         }
