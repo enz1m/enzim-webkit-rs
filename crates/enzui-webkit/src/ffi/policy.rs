@@ -611,6 +611,7 @@ struct State {
     destination_policy: crate::web::DestinationPolicy,
     last_navigation: Option<String>,
     redirect_hops: u32,
+    main_get_only: bool,
     /// Set only by the WebProcess extension's constant bootstrap message. A
     /// session is not returned to a caller until this proves the cancellable
     /// `WebKitWebPage::send-request` hook is active in its renderer.
@@ -736,6 +737,7 @@ impl NativePolicyBinding {
             destination_policy,
             last_navigation: None,
             redirect_hops: 0,
+            main_get_only: false,
             credential_guard_ready: false,
             certificates: CertificateLedger::new(),
             refused_certificate: None,
@@ -1321,16 +1323,23 @@ extern "C" fn on_decide_policy(
                 });
             }
             let main_frame = decision_type == 0 && targets_main_frame(action);
+            let mut method = None;
+            let mut get_only = false;
             if main_frame {
+                // SAFETY: the decision keeps its request alive during this callback.
+                method = unsafe { request_method(request) };
                 let (page, _refused) = lease.with_state_no_reentry(|state| {
+                    // A redirect can turn a posted form into a GET.
+                    state.main_get_only =
+                        method.as_deref() == Some("GET") && (!redirect || state.main_get_only);
+                    get_only = state.main_get_only;
                     (
                         std::rc::Rc::clone(&state.page),
                         state.refused_certificate.take(),
                     )
                 });
                 page.drop_refused();
-                // SAFETY: a non-null request is borrowed from this live decision.
-                page.set_sends_form(unsafe { request_sends_form(request) });
+                page.set_sends_form(!matches!(method.as_deref(), None | Some("GET" | "HEAD")));
             }
             let kind = route.request(uri.clone());
 
@@ -1338,7 +1347,7 @@ extern "C" fn on_decide_policy(
                 && !action.is_null()
                 && unsafe { ffi::webkit_navigation_action_is_redirect(action) != 0 }
             {
-                let (hop, redirect) = lease.with_state_no_reentry(|state| {
+                let (hop, decision_result) = lease.with_state_no_reentry(|state| {
                     let hop = state.redirect_hops.saturating_add(1);
                     let redirect = state
                         .last_navigation
@@ -1354,7 +1363,7 @@ extern "C" fn on_decide_policy(
                         });
                     (hop, redirect)
                 });
-                match redirect {
+                match decision_result {
                     Ok(redirect) => {
                         if !redirect.carry_credentials {
                             strip_redirect_credentials(request);
@@ -1377,18 +1386,21 @@ extern "C" fn on_decide_policy(
                         let outcome = lease.with_state_no_reentry(|state| {
                             state.force_deny(kind, destination_deny_reason(cause))
                         });
-                        if main_frame
-                            && lease.with_state_no_reentry(|state| {
-                                hold_refused_local(state, decision, &uri)
-                            })
-                        {
-                            lease.with_state_no_reentry(|state| {
+                        if main_frame {
+                            let held = lease.with_state_no_reentry(|state| {
+                                let held = hold_refused_local(state, decision, &uri);
                                 state.page.push(crate::page::PageEvent::NavigationRefused {
                                     url: PolicyUrl::new(uri),
                                     user_initiated: gesture,
+                                    method,
+                                    redirect,
+                                    get_only,
                                 });
+                                held
                             });
-                            return ffi::G_TRUE;
+                            if held {
+                                return ffi::G_TRUE;
+                            }
                         }
                         apply_policy_decision(decision, outcome, false);
                     }
@@ -1413,6 +1425,9 @@ extern "C" fn on_decide_policy(
                         state.page.push(crate::page::PageEvent::NavigationRefused {
                             url: PolicyUrl::new(uri.clone()),
                             user_initiated: gesture,
+                            method,
+                            redirect,
+                            get_only,
                         });
                         hold_refused_local(state, decision, &uri)
                     });
@@ -2507,23 +2522,23 @@ fn opens_refused_popup(lease: &CallbackLease, outcome: &NativePolicyOutcome, url
         && lease.with_state_no_reentry(|state| state.page.opens_refused_popups())
 }
 
-/// Whether the request carries a body: any method but `GET` and `HEAD`.
-///
 /// # Safety
 ///
 /// A non-null `request` must be a live WebKit URI request.
-unsafe fn request_sends_form(request: *mut ffi::WebKitURIRequest) -> bool {
+unsafe fn request_method(request: *mut ffi::WebKitURIRequest) -> Option<String> {
     if request.is_null() {
-        return false;
+        return None;
     }
     // SAFETY: upheld by this function's caller contract.
     let method = unsafe { ffi::webkit_uri_request_get_http_method(request) };
+    if method.is_null() {
+        return None;
+    }
     // SAFETY: WebKit ties the returned method to the live request.
-    !method.is_null()
-        && !matches!(
-            unsafe { std::ffi::CStr::from_ptr(method) }.to_bytes(),
-            b"GET" | b"HEAD"
-        )
+    unsafe { std::ffi::CStr::from_ptr(method) }
+        .to_str()
+        .ok()
+        .map(str::to_owned)
 }
 
 /// Read the URI from a native URI request.
